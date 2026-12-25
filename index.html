@@ -1745,7 +1745,7 @@
       }
 
       async function analyzeWithGemini(text, photoUrl) {
-        const key = getGeminiKey();
+        const key = getGeminiKey().trim();
         if (!key) return null;
         const parts = [{
           text: `You are a precise nutritionist API. Return ONLY a JSON array of food items with keys: name (string), serving (string), kcal (number), protein (number), carbs (number), fat (number), fiber (number). Estimate realistic portions for this meal: "${text || 'Analyze the food in this photo'}"`
@@ -1754,28 +1754,47 @@
           const m = photoUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
           if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
         }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-          })
-        });
-        if (!res.ok) throw new Error('Gemini API ' + res.status);
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return null;
-        return parsed.map((x) => ({
-          name: String(x.name || 'Food item'),
-          serving: String(x.serving || '1 serving'),
-          kcal: Math.round(Number(x.kcal) || 0),
-          protein: Math.round(Number(x.protein) || 0),
-          carbs: Math.round(Number(x.carbs) || 0),
-          fat: Math.round(Number(x.fat) || 0),
-          fiber: Math.round(Number(x.fiber) || 0)
-        }));
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
+        let lastErr = null;
+        for (const model of models) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key
+            },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (!res.ok) {
+            let reason = `HTTP ${res.status}`;
+            try {
+              const errBody = await res.json();
+              if (errBody && errBody.error && errBody.error.status) reason = `${res.status} ${errBody.error.status}`;
+            } catch {}
+            lastErr = new Error(reason);
+            // Retry next model only if model is missing/unavailable
+            if (res.status === 404 || res.status === 400) continue;
+            throw lastErr;
+          }
+          const data = await res.json();
+          let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+          raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return null;
+          return parsed.map((x) => ({
+            name: String(x.name || 'Food item'),
+            serving: String(x.serving || '1 serving'),
+            kcal: Math.round(Number(x.kcal) || 0),
+            protein: Math.round(Number(x.protein) || 0),
+            carbs: Math.round(Number(x.carbs) || 0),
+            fat: Math.round(Number(x.fat) || 0),
+            fiber: Math.round(Number(x.fiber) || 0)
+          }));
+        }
+        throw lastErr || new Error('No Gemini model available');
       }
 
       function renderAiResults(sourceLabel) {
@@ -1823,8 +1842,9 @@
               btn.disabled = false;
               return;
             }
-          } catch {
-            showToast('Live AI unavailable — using local estimator');
+          } catch (err) {
+            const code = (err && err.message) ? err.message.slice(0, 32) : 'error';
+            showToast(`Live AI (${code}) — using local`);
           }
         } else if (aiPhotoDataUrl && !text) {
           showToast('Add a Gemini key for photo recognition');
