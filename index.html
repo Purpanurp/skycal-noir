@@ -60,16 +60,51 @@
       --vignette-bg: radial-gradient(circle at 50% 25%, transparent 45%, rgba(0, 0, 0, 0.06) 100%);
     }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: var(--bg-grad);
-      background-attachment: fixed;
+      background-color: #040406;
+      overscroll-behavior-y: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: #040406;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
       overflow-x: hidden;
-      transition: background 0.35s ease, color 0.3s ease;
+      overscroll-behavior-y: none;
+      transition: color 0.3s ease;
+    }
+    /* Oversized fixed gradient backdrop prevents iOS Safari white bars on scroll & bounce */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      right: -40px;
+      bottom: -120px;
+      left: -40px;
+      background: var(--bg-grad);
+      pointer-events: none;
+      z-index: -1;
+    }
+    body.theme-ash { background-color: #f4f3ef; }
+    body.theme-midnight { background-color: #05080f; }
+    body.theme-crimson { background-color: #070304; }
+    body.theme-moss { background-color: #050806; }
+
+    /* Safe-area padding for iPhone notch / Dynamic Island & Home Indicator */
+    .safe-main {
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    }
+    .safe-bottom {
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .safe-popover {
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     }
 
     body.theme-ash .text-white,
@@ -303,7 +338,7 @@
   <div class="vignette" aria-hidden="true"></div>
   <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
 
-  <main class="relative z-10 max-w-[444px] mx-auto px-4 pt-5 pb-28 space-y-3.5">
+  <main class="relative z-10 max-w-[444px] mx-auto px-4 safe-main space-y-3.5">
     <!-- Top Identity & Live Telemetry Header -->
     <header class="flex items-center justify-between gap-2 px-0.5">
       <div class="flex items-center gap-3 min-w-0">
@@ -481,7 +516,7 @@
   </main>
 
   <!-- Floating Smoked Glass Pill Dock (Order: Log, Scan, AI) -->
-  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 glass !rounded-full px-1.5 py-1.5 flex items-center gap-1 shadow-2xl" aria-label="Main navigation">
+  <nav class="fixed safe-bottom left-1/2 -translate-x-1/2 z-30 glass !rounded-full px-1.5 py-1.5 flex items-center gap-1 shadow-2xl" aria-label="Main navigation">
     <button id="dockAddBtn" class="px-4 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 mono text-[11px] font-semibold uppercase tracking-wider active:scale-95 transition">
       + Log
     </button>
@@ -495,7 +530,7 @@
   </nav>
 
   <!-- More Options Popover Menu (Bottom Right) -->
-  <div id="morePopover" class="hidden fixed bottom-20 right-4 z-40 w-44 glass p-1.5 shadow-2xl space-y-0.5" role="menu" aria-label="More options">
+  <div id="morePopover" class="hidden fixed safe-popover right-4 z-40 w-44 glass p-1.5 shadow-2xl space-y-0.5" role="menu" aria-label="More options">
     <button id="menuGoalsBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white transition">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       Goals
@@ -511,7 +546,7 @@
   </div>
 
   <!-- More (...) Menu Button (Bottom Right) -->
-  <button id="dockOptionsBtn" aria-label="More options" title="More options" aria-expanded="false" class="fixed bottom-4 right-4 z-30 w-12 h-12 glass !rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:border-white/30 active:scale-95 transition shadow-2xl">
+  <button id="dockOptionsBtn" aria-label="More options" title="More options" aria-expanded="false" class="fixed safe-bottom right-4 z-30 w-12 h-12 glass !rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:border-white/30 active:scale-95 transition shadow-2xl">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <circle cx="5" cy="12" r="2"/>
       <circle cx="12" cy="12" r="2"/>
@@ -1424,9 +1459,20 @@
         return sessionMedia.background || (state.customMedia && state.customMedia.background) || null;
       }
 
+      const THEME_HEX = {
+        noir: '#040406',
+        midnight: '#05080f',
+        crimson: '#070304',
+        moss: '#050806',
+        ash: '#f4f3ef'
+      };
       function applyVisuals() {
         const theme = state.goals.theme || 'noir';
         document.body.className = `theme-${theme}`;
+        const hex = THEME_HEX[theme] || '#040406';
+        document.documentElement.style.backgroundColor = hex;
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', hex);
 
         // Avatar photo/GIF
         const avSrc = getAvatarSrc();
