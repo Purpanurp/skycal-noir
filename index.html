@@ -330,6 +330,18 @@
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
     .water-tint { transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Stop iOS Safari from auto-zooming when focusing inputs, selects, or textareas */
+    button, a, label, input, select, textarea {
+      touch-action: manipulation;
+    }
+    @media (max-width: 768px), (hover: none) {
+      input:not([type="range"]):not([type="file"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
   </style>
 </head>
 <body>
