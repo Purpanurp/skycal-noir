@@ -1098,6 +1098,19 @@
           </label>
         </div>
 
+        <div class="glass-subtle p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[13px] font-medium text-white">USDA FoodData Central Key <span class="mono text-[9px] text-zinc-500 ml-1">OPTIONAL</span></div>
+              <div class="mono text-[10px] text-zinc-500">Uses free DEMO_KEY (30/hr) by default. Add a free api.data.gov key for 1,000/hr.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="usdaKeyInput" type="password" placeholder="Optional data.gov key..." class="flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white placeholder-zinc-600 outline-none focus:border-white/40" />
+            <button id="saveUsdaKeyBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white text-black mono text-[10px] font-semibold uppercase tracking-wider hover:bg-zinc-200 transition shrink-0">Save</button>
+          </div>
+        </div>
+
         <div class="glass-subtle p-3.5 flex items-center justify-between gap-3 border-red-400/20">
           <div>
             <div class="text-[13px] font-medium text-white">Clear Sample Data</div>
@@ -2281,6 +2294,26 @@
         e.target.value = '';
       });
 
+      const usdaKeyEl = document.getElementById('usdaKeyInput');
+      if (usdaKeyEl) {
+        try { usdaKeyEl.value = localStorage.getItem('skycal_usda_key') || ''; } catch {}
+      }
+      const saveUsdaBtn = document.getElementById('saveUsdaKeyBtn');
+      if (saveUsdaBtn && usdaKeyEl) {
+        saveUsdaBtn.addEventListener('click', () => {
+          const val = usdaKeyEl.value.trim();
+          try {
+            if (val) {
+              localStorage.setItem('skycal_usda_key', val);
+              showToast('USDA API key saved');
+            } else {
+              localStorage.removeItem('skycal_usda_key');
+              showToast('Using free USDA DEMO_KEY');
+            }
+          } catch { showToast('Could not save key'); }
+        });
+      }
+
       let clearConfirmArmed = false;
       let clearConfirmTimer = null;
       document.getElementById('clearSampleBtn').addEventListener('click', () => {
@@ -2809,7 +2842,53 @@
         saveState(); render(); showToast(`Logged ${item.name}`);
       }
 
-      function parseOFF(p) {
+      const USDA_KEY_STORAGE = 'skycal_usda_key';
+      const FOOD_CACHE_STORAGE = 'skycal_db_cache_v1';
+      let activeSearchSeq = 0;
+
+      function getUsdaApiKey() {
+        try {
+          const k = (localStorage.getItem(USDA_KEY_STORAGE) || '').trim();
+          return k || 'DEMO_KEY';
+        } catch { return 'DEMO_KEY'; }
+      }
+
+      function readFoodCache(qKey) {
+        try {
+          const raw = localStorage.getItem(FOOD_CACHE_STORAGE);
+          if (!raw) return null;
+          const map = JSON.parse(raw);
+          const entry = map && map[qKey];
+          if (!entry || !Array.isArray(entry.items)) return null;
+          if (Date.now() - (entry.ts || 0) > 7 * 24 * 60 * 60 * 1000) return null;
+          return entry.items;
+        } catch { return null; }
+      }
+
+      function writeFoodCache(qKey, items) {
+        if (!Array.isArray(items) || !items.length) return;
+        try {
+          const raw = localStorage.getItem(FOOD_CACHE_STORAGE);
+          const map = raw ? JSON.parse(raw) : {};
+          map[qKey] = { ts: Date.now(), items: items.slice(0, 28) };
+          const keys = Object.keys(map);
+          if (keys.length > 60) {
+            keys.sort((a, b) => (map[a].ts || 0) - (map[b].ts || 0));
+            for (let i = 0; i < keys.length - 60; i++) delete map[keys[i]];
+          }
+          localStorage.setItem(FOOD_CACHE_STORAGE, JSON.stringify(map));
+        } catch {}
+      }
+
+      const isOnlineFood = (f) => f && (f.cat === 'OpenFoodFacts' || f.cat === 'OFF·US' || f.cat === 'USDA');
+      const dbBadgeLabel = (cat) => {
+        if (cat === 'USDA') return 'USDA';
+        if (cat === 'OFF·US') return 'OFF·US';
+        if (cat === 'OpenFoodFacts') return 'OFF';
+        return '';
+      };
+
+      function parseOFF(p, sourceTag = 'OpenFoodFacts') {
         const n = p && p.nutriments ? p.nutriments : {};
         const hasServ = n['energy-kcal_serving'] != null || n.proteins_serving != null;
         const sfx = hasServ ? '_serving' : '_100g';
@@ -2826,33 +2905,199 @@
           carbs: Math.round(Number(n['carbohydrates' + sfx] ?? n.carbohydrates_100g ?? 0) * 10) / 10,
           fat: Math.round(Number(n['fat' + sfx] ?? n.fat_100g ?? 0) * 10) / 10,
           fiber: Math.round(Number(n['fiber' + sfx] ?? n.fiber_100g ?? 0) * 10) / 10,
-          cat: 'OpenFoodFacts'
+          cat: sourceTag
         };
+      }
+
+      function titleCaseSmart(s) {
+        if (!s) return '';
+        if (s !== s.toUpperCase()) return s;
+        return s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+      }
+
+      function parseUSDA(food) {
+        if (!food || !food.description) return null;
+        const nuts = Array.isArray(food.foodNutrients) ? food.foodNutrients : [];
+        const getNut = (nums, ids) => {
+          for (const n of nuts) {
+            if ((n.nutrientNumber && nums.includes(String(n.nutrientNumber))) || (n.nutrientId && ids.includes(n.nutrientId))) {
+              if (n.value != null && !Number.isNaN(Number(n.value))) return Number(n.value);
+            }
+          }
+          return null;
+        };
+        let kcal100 = getNut(['208', '957', '958'], [1008, 2047, 2048]);
+        if (kcal100 == null) {
+          const kj = getNut(['268'], [1062]);
+          if (kj != null) kcal100 = kj / 4.184;
+        }
+        if (kcal100 == null || kcal100 < 0) return null;
+        const pro100 = getNut(['203'], [1003]) || 0;
+        const carb100 = getNut(['205'], [1005]) || 0;
+        const fat100 = getNut(['204'], [1004]) || 0;
+        const fib100 = getNut(['291'], [1079]) || 0;
+
+        // USDA foods/search values are per 100g/100ml; scale to labeled serving size when available
+        let mult = 1;
+        let serving = '100g';
+        const sSize = Number(food.servingSize);
+        const sUnit = String(food.servingSizeUnit || '').toLowerCase().trim();
+        const hh = String(food.householdServingFullText || '').trim();
+        if (Number.isFinite(sSize) && sSize > 0 && (sUnit === 'g' || sUnit === 'ml' || sUnit === 'grm' || sUnit === 'mlt')) {
+          const normU = sUnit.startsWith('ml') ? 'ml' : 'g';
+          mult = sSize / 100;
+          const cleanSize = Number.isInteger(sSize) ? sSize : Math.round(sSize * 10) / 10;
+          serving = hh ? `${titleCaseSmart(hh)} (${cleanSize}${normU})` : `${cleanSize}${normU}`;
+        }
+
+        const baseName = titleCaseSmart(String(food.description).trim());
+        const brand = titleCaseSmart(String(food.brandOwner || food.brandName || '').trim());
+        const fullName = brand && !baseName.toLowerCase().includes(brand.toLowerCase()) ? `${baseName} (${brand})` : baseName;
+
+        return {
+          upc: food.gtinUpc || '',
+          name: fullName,
+          serving,
+          kcal: Math.round(kcal100 * mult),
+          protein: Math.round(pro100 * mult * 10) / 10,
+          carbs: Math.round(carb100 * mult * 10) / 10,
+          fat: Math.round(fat100 * mult * 10) / 10,
+          fiber: Math.round(fib100 * mult * 10) / 10,
+          cat: 'USDA',
+          _usdaType: food.dataType || ''
+        };
+      }
+
+      async function fetchOFFSearchHost(host, q, sourceTag) {
+        const res = await fetch(`https://${host}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=14&fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
+        if (!res.ok) throw new Error('OFF HTTP ' + res.status);
+        const data = await res.json();
+        return (data.products || []).map((p) => parseOFF(p, sourceTag)).filter(Boolean).slice(0, 12);
+      }
+
+      async function fetchUSDASearch(q, opts = {}) {
+        const key = getUsdaApiKey();
+        const params = new URLSearchParams({
+          api_key: key,
+          query: q,
+          pageSize: String(opts.pageSize || 14)
+        });
+        if (opts.dataType) params.set('dataType', opts.dataType);
+        const res = await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?${params.toString()}`);
+        if (!res.ok) throw new Error('USDA HTTP ' + res.status);
+        const data = await res.json();
+        return data.foods || [];
+      }
+
+      function dedupeOnlineResults(items) {
+        const seen = new Set();
+        const out = [];
+        for (const it of items) {
+          if (!it || !it.name) continue;
+          const norm = it.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const bucket = Math.round((it.kcal || 0) / 10);
+          const key = `${norm}|${bucket}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push(it);
+        }
+        return out;
       }
 
       async function searchOFF(query) {
         const q = query.trim();
         if (!q) { globalResults = []; globalStatus = 'idle'; renderFoodLibrary(''); return; }
-        globalStatus = 'loading'; renderFoodLibrary(q);
-        try {
-          const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
-          if (!res.ok) throw new Error();
-          const data = await res.json();
-          globalResults = (data.products || []).map(parseOFF).filter(Boolean).slice(0, 18).map((x, i) => ({ ...x, _key: `off-${i}` }));
+        const seq = ++activeSearchSeq;
+        const cKey = q.toLowerCase();
+        const cached = readFoodCache(cKey);
+        if (cached) {
+          globalResults = cached.map((x, i) => ({ ...x, _key: `db-${i}` }));
           globalStatus = 'done';
-        } catch {
-          globalResults = []; globalStatus = 'error';
+          renderFoodLibrary(q);
+          return;
+        }
+        globalStatus = 'loading';
+        renderFoodLibrary(q);
+
+        const [usdaRes, offWorldRes] = await Promise.allSettled([
+          fetchUSDASearch(q, { pageSize: 14 }),
+          fetchOFFSearchHost('world.openfoodfacts.org', q, 'OpenFoodFacts')
+        ]);
+        if (seq !== activeSearchSeq) return;
+
+        let usdaItems = usdaRes.status === 'fulfilled'
+          ? usdaRes.value.map(parseUSDA).filter(Boolean).slice(0, 12)
+          : [];
+        let offItems = offWorldRes.status === 'fulfilled' ? offWorldRes.value : [];
+
+        // If world Open Food Facts returned few/no hits, also query US regional mirror
+        if (offItems.length < 4) {
+          try {
+            const usMirror = await fetchOFFSearchHost('us.openfoodfacts.org', q, 'OFF·US');
+            if (seq !== activeSearchSeq) return;
+            offItems = [...offItems, ...usMirror];
+          } catch {}
+        }
+
+        // Interleave USDA (verified whole + branded) and Open Food Facts (global/US packaged)
+        const merged = [];
+        const maxLen = Math.max(usdaItems.length, offItems.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (i < usdaItems.length) merged.push(usdaItems[i]);
+          if (i < offItems.length) merged.push(offItems[i]);
+        }
+
+        const deduped = dedupeOnlineResults(merged).slice(0, 26).map((x, i) => ({ ...x, _key: `db-${i}` }));
+        if (deduped.length) {
+          writeFoodCache(cKey, deduped);
+          globalResults = deduped;
+          globalStatus = 'done';
+        } else if (usdaRes.status === 'rejected' && offWorldRes.status === 'rejected') {
+          globalResults = [];
+          globalStatus = 'error';
+        } else {
+          globalResults = [];
+          globalStatus = 'done';
         }
         renderFoodLibrary(q);
       }
 
       async function lookupOFFBarcode(code) {
+        const clean = String(code || '').replace(/\D/g, '');
+        if (!clean) return null;
+        // 1. Open Food Facts World v2
         try {
-          const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
-          if (!res.ok) return null;
-          const data = await res.json();
-          return (data.status === 1 && data.product) ? parseOFF(data.product) : null;
-        } catch { return null; }
+          const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.status === 1 && data.product) {
+              const p = parseOFF(data.product, 'OpenFoodFacts');
+              if (p) return p;
+            }
+          }
+        } catch {}
+        // 2. Open Food Facts US Regional v2
+        try {
+          const res = await fetch(`https://us.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.status === 1 && data.product) {
+              const p = parseOFF(data.product, 'OFF·US');
+              if (p) return p;
+            }
+          }
+        } catch {}
+        // 3. USDA FoodData Central Branded UPC lookup
+        try {
+          const foods = await fetchUSDASearch(clean, { dataType: 'Branded', pageSize: 8 });
+          const stripped = clean.replace(/^0+/, '');
+          const exact = foods.find((f) => {
+            const g = String(f.gtinUpc || '').replace(/\D/g, '');
+            return g === clean || (stripped && g.replace(/^0+/, '') === stripped);
+          }) || foods[0];
+          if (exact) return parseUSDA(exact);
+        } catch {}
+        return null;
       }
 
       function getAllFoods() {
@@ -2928,14 +3173,16 @@
         }
 
         const renderRow = (f) => {
-          const isG = f.cat === 'OpenFoodFacts';
+          const isG = isOnlineFood(f);
+          const dbLbl = dbBadgeLabel(f.cat);
           return `
             <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-white/25 hover:bg-white/[0.07] transition overflow-hidden">
               <div class="flex items-center justify-between gap-2 p-2.5">
                 <button type="button" data-select-food="${f._key}" class="flex-1 min-w-0 text-left">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[13px] font-medium text-white truncate">${escapeHtml(f.name)}</span>
-                    ${f.cat === 'Custom' ? `<span class="mono text-[9px] px-1 border border-white/25 rounded text-zinc-300">CUSTOM</span>` : ''}
+                    ${f.cat === 'Custom' ? `<span class="mono text-[9px] px-1 border border-white/25 rounded text-zinc-300 shrink-0">CUSTOM</span>` : ''}
+                    ${dbLbl ? `<span class="mono text-[9px] px-1 border border-white/20 rounded text-zinc-400 shrink-0">${dbLbl}</span>` : ''}
                   </div>
                   <div class="mono text-[10px] text-zinc-500 truncate">${escapeHtml(f.serving || '1 serving')} &bull; P ${f.protein}g &bull; C ${f.carbs}g &bull; F ${f.fat}g</div>
                 </button>
@@ -3289,7 +3536,7 @@
         const btn = document.getElementById('lookupBarcodeBtn'); btn.textContent = '...'; btn.disabled = true;
         const live = await lookupOFFBarcode(code);
         btn.textContent = 'Lookup'; btn.disabled = false;
-        if (live) { showScanned(live); showToast('Matched Open Food Facts'); } else showToast('Not found online / preview blocked');
+        if (live) { showScanned(live); showToast(`Matched ${live.cat === 'USDA' ? 'USDA FoodData Central' : (live.cat === 'OFF·US' ? 'Open Food Facts US' : 'Open Food Facts')}`); } else showToast('Not found in online databases');
       });
       document.getElementById('scannedUnitSelect').addEventListener('change', (e) => {
         const opt = scannedUnitOptions.find((o) => o.id === e.target.value);
