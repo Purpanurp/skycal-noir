@@ -646,17 +646,23 @@
           <div id="scannedKcal" class="mono text-[18px] text-white">0 kcal</div>
         </div>
         <div class="grid grid-cols-2 gap-2 mt-3">
-          <select id="scannedMealSlot" class="px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white outline-none">
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1" for="scannedUnitSelect">Measurement</label>
+            <select id="scannedUnitSelect" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white outline-none focus:border-white/40"></select>
+          </div>
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1" for="scannedAmountInput">Amount</label>
+            <input id="scannedAmountInput" type="number" inputmode="decimal" step="any" min="0.01" value="1" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+          </div>
+        </div>
+        <div class="mt-2">
+          <label class="block mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1" for="scannedMealSlot">Meal</label>
+          <select id="scannedMealSlot" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white outline-none focus:border-white/40">
             <option value="breakfast">Breakfast</option>
             <option value="lunch">Lunch</option>
             <option value="dinner">Dinner</option>
             <option value="snacks">Snacks</option>
           </select>
-          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/15 mono text-xs text-white">
-            <button id="scanServMinus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/25">−</button>
-            <span id="scanServVal">1.0 srv</span>
-            <button id="scanServPlus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/25">+</button>
-          </div>
         </div>
         <button id="confirmScannedLogBtn" class="mt-3 w-full py-2.5 rounded-xl bg-white text-black mono text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 transition">
           Log Scanned Item
@@ -966,6 +972,63 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 8: SERVING SELECTOR ==================== -->
+  <div id="servingModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="servingTitle">
+    <div class="sheet-panel">
+      <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div class="min-w-0">
+          <h2 id="servingTitle" class="text-[17px] font-medium text-white truncate">Select Serving</h2>
+          <p id="servingBaseLabel" class="mono text-[11px] text-zinc-500 mt-0.5">Base: 1 serving</p>
+        </div>
+        <button data-close="servingModal" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+      </div>
+
+      <form id="servingForm" class="space-y-3">
+        <!-- Live Nutrition Preview -->
+        <div class="glass-subtle p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div id="servPrevKcal" class="mono text-[30px] font-light leading-none text-white">0</div>
+            <div class="mono text-[10px] uppercase tracking-widest text-zinc-500 mt-1">kcal total</div>
+          </div>
+          <div class="grid grid-cols-4 gap-3 text-right mono">
+            <div><div class="text-[10px] text-zinc-500">PRO</div><div id="servPrevPro" class="text-[13px] text-white">0g</div></div>
+            <div><div class="text-[10px] text-zinc-500">CARB</div><div id="servPrevCarb" class="text-[13px] text-white">0g</div></div>
+            <div><div class="text-[10px] text-zinc-500">FAT</div><div id="servPrevFat" class="text-[13px] text-white">0g</div></div>
+            <div><div class="text-[10px] text-zinc-500">FIB</div><div id="servPrevFib" class="text-[13px] text-zinc-300">0g</div></div>
+          </div>
+        </div>
+
+        <!-- Measurement Type + Typed Amount -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="servUnitSelect">Measurement</label>
+            <select id="servUnitSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40"></select>
+          </div>
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="servAmountInput">Serving</label>
+            <input id="servAmountInput" type="number" inputmode="decimal" step="any" min="0.01" required placeholder="1" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+          </div>
+        </div>
+
+        <!-- Meal Slot -->
+        <div>
+          <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="servMealSlot">Meal</label>
+          <select id="servMealSlot" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snacks">Snacks</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-white text-black mono text-xs font-semibold uppercase tracking-widest hover:bg-zinc-200 active:scale-[0.99] transition">
+          Log Food
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL 6: EDIT LOGGED ITEM ==================== -->
   <div id="editItemModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="editItemTitle">
     <div class="sheet-panel">
@@ -981,12 +1044,6 @@
         <div class="grid grid-cols-3 gap-2">
           <input id="editItemName" type="text" required placeholder="Food name" class="col-span-2 px-3 py-2 rounded-lg bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40" />
           <input id="editItemServing" type="text" placeholder="Serving" class="px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40" />
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="mono text-[10px] text-zinc-500 mr-1">SCALE</span>
-          <button type="button" data-edit-scale="0.5" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white hover:text-black border border-white/12 mono text-[11px] text-zinc-200 transition">0.5×</button>
-          <button type="button" data-edit-scale="1.5" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white hover:text-black border border-white/12 mono text-[11px] text-zinc-200 transition">1.5×</button>
-          <button type="button" data-edit-scale="2" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white hover:text-black border border-white/12 mono text-[11px] text-zinc-200 transition">2×</button>
         </div>
         <div class="grid grid-cols-5 gap-1.5">
           <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">kcal</label><input id="editItemKcal" type="number" min="0" required class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
@@ -1659,18 +1716,6 @@
             saveState(); render();
           });
         }
-      });
-
-      document.querySelectorAll('[data-edit-scale]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const m = Number(b.dataset.editScale) || 1;
-          for (const id of ['editItemKcal', 'editItemPro', 'editItemCarb', 'editItemFat', 'editItemFib']) {
-            const el = document.getElementById(id);
-            el.value = Math.round((Number(el.value) || 0) * m);
-          }
-          const sv = document.getElementById('editItemServing');
-          sv.value = `${m}× ${sv.value || 'serving'}`;
-        });
       });
 
       document.getElementById('editItemForm').addEventListener('submit', (e) => {
@@ -2506,12 +2551,11 @@
         }
 
         const renderRow = (f) => {
-          const exp = expandedFoodKey === f._key;
           const isG = f.cat === 'OpenFoodFacts';
           return `
-            <div class="rounded-xl bg-white/[0.04] border ${exp ? 'border-white/30 bg-white/[0.07]' : 'border-white/[0.08]'} transition overflow-hidden">
+            <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-white/25 hover:bg-white/[0.07] transition overflow-hidden">
               <div class="flex items-center justify-between gap-2 p-2.5">
-                <button data-exp="${f._key}" class="flex-1 min-w-0 text-left">
+                <button type="button" data-select-food="${f._key}" class="flex-1 min-w-0 text-left">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[13px] font-medium text-white truncate">${escapeHtml(f.name)}</span>
                     ${f.cat === 'Custom' ? `<span class="mono text-[9px] px-1 border border-white/25 rounded text-zinc-300">CUSTOM</span>` : ''}
@@ -2520,19 +2564,11 @@
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span class="mono text-[13px] text-zinc-200">${f.kcal}</span>
-                  <button data-fav-name="${escapeHtml(f.name)}" title="Toggle favorite" class="w-7 h-7 rounded-full ${favSet.has(f.name) ? 'text-white bg-white/15' : 'text-zinc-600 hover:text-zinc-200 bg-white/[0.04]'} text-xs transition">${favSet.has(f.name) ? '★' : '☆'}</button>
-                  ${isG ? `<button data-save-g="${f._key}" title="Save to Custom" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/20 text-zinc-300 text-[10px] mono">SV</button>` : ''}
-                  ${f.cat === 'Custom' ? `<button data-del-c="${f._cIdx}" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-red-500/40 text-zinc-400 hover:text-white text-xs">&times;</button>` : ''}
-                  <button data-qf="${f._key}" class="w-7 h-7 rounded-full bg-white text-black font-bold text-sm leading-none active:scale-90 transition">+</button>
+                  <button type="button" data-fav-name="${escapeHtml(f.name)}" title="Toggle favorite" class="w-7 h-7 rounded-full ${favSet.has(f.name) ? 'text-white bg-white/15' : 'text-zinc-600 hover:text-zinc-200 bg-white/[0.04]'} text-xs transition">${favSet.has(f.name) ? '★' : '☆'}</button>
+                  ${isG ? `<button type="button" data-save-g="${f._key}" title="Save to Custom" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/20 text-zinc-300 text-[10px] mono">SV</button>` : ''}
+                  ${f.cat === 'Custom' ? `<button type="button" data-del-c="${f._cIdx}" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-red-500/40 text-zinc-400 hover:text-white text-xs">&times;</button>` : ''}
                 </div>
               </div>
-              ${exp ? `
-                <div class="px-2.5 pb-2.5 pt-1.5 border-t border-white/[0.08] flex items-center justify-between gap-1">
-                  <span class="mono text-[10px] text-zinc-500">SERV</span>
-                  <div class="flex gap-1">
-                    ${[0.5, 1, 1.5, 2].map((m) => `<button data-lm="${f._key}" data-m="${m}" class="px-2 py-1 rounded bg-white/10 hover:bg-white hover:text-black mono text-[10px] text-zinc-200 transition">${m}× (${Math.round(f.kcal * m)})</button>`).join('')}
-                  </div>
-                </div>` : ''}
             </div>`;
         };
 
@@ -2567,12 +2603,212 @@
 
       const findFoodByKey = (key) => [...getAllFoods(), ...globalResults].find((x) => x._key === key);
 
+      // ==================== SMART MEASUREMENT & SERVING ENGINE ====================
+      const VOL_TO_ML = { ml: 1, tsp: 4.92892, tbsp: 14.7868, 'fl oz': 29.5735, cup: 240 };
+      const WT_TO_G = { g: 1, oz: 28.3495, lb: 453.592 };
+
+      function fmtNum(n) {
+        const v = Number(n);
+        if (!Number.isFinite(v)) return '0';
+        return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
+      }
+
+      function inferServingOptions(food) {
+        const raw = String((food && food.serving) || '1 serving').trim();
+        const lower = raw.toLowerCase();
+        const nameLower = String((food && food.name) || '').toLowerCase();
+
+        // Check if parenthetical gram/ml exists e.g. "1 bar (52g)", "2 tbsp (32g)", "1 cup (240ml)"
+        const parenG = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*g\s*\)/i);
+        const parenMl = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*ml\s*\)/i);
+        const parenOz = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\s*\)/i);
+        const leadNumM = raw.match(/^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?\s*([a-z]+(?:\s+[a-z]+)?)?/i);
+        let baseQty = 1;
+        if (leadNumM) {
+          baseQty = leadNumM[2] ? Number(leadNumM[1]) / Number(leadNumM[2]) : Number(leadNumM[1]);
+          if (!Number.isFinite(baseQty) || baseQty <= 0) baseQty = 1;
+        }
+
+        const isLiquidWord = /\b(milk|latte|coffee|brew|shake|juice|water|tea|smoothie|oil|sauce|drink)\b/.test(nameLower + ' ' + lower);
+        const options = [];
+        const addOpt = (id, label, defaultAmount, toMult) => {
+          if (!options.some((o) => o.id === id)) options.push({ id, label, defaultAmount, toMult });
+        };
+
+        // Determine primary weight/volume in grams or ml if present
+        let baseG = null;
+        const directG = lower.match(/^(\d+(?:\.\d+)?)\s*g\b/);
+        if (directG) baseG = Number(directG[1]);
+        else if (parenG) baseG = Number(parenG[1]);
+
+        let baseMl = null;
+        const directMl = lower.match(/^(\d+(?:\.\d+)?)\s*ml\b/);
+        if (directMl) baseMl = Number(directMl[1]);
+        else if (parenMl) baseMl = Number(parenMl[1]);
+
+        const directOz = lower.match(/^(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\b/);
+        const directCup = lower.match(/^(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)\s*cups?\b/);
+        const directTbsp = lower.match(/^(\d+(?:\.\d+)?)\s*tbsp\b/);
+        const directTsp = lower.match(/^(\d+(?:\.\d+)?)\s*tsp\b/);
+
+        if (!baseMl && isLiquidWord) {
+          if (directOz) baseMl = Number(directOz[1]) * VOL_TO_ML['fl oz'];
+          else if (parenOz) baseMl = Number(parenOz[1]) * VOL_TO_ML['fl oz'];
+          else if (directCup) baseMl = baseQty * VOL_TO_ML.cup;
+          else if (directTbsp) baseMl = baseQty * VOL_TO_ML.tbsp;
+          else if (directTsp) baseMl = baseQty * VOL_TO_ML.tsp;
+        }
+        if (!baseG && !isLiquidWord) {
+          if (directOz) baseG = Number(directOz[1]) * WT_TO_G.oz;
+          else if (parenOz) baseG = Number(parenOz[1]) * WT_TO_G.oz;
+        }
+
+        // Case 1: Pure grams/oz weight serving (e.g. "150g", "170g fillet", "28g handful")
+        if (directG || (directOz && !isLiquidWord)) {
+          const gVal = baseG || 100;
+          if (directOz) {
+            const ozVal = Number(directOz[1]);
+            addOpt('oz', 'oz (ounces)', ozVal, (amt) => (amt * WT_TO_G.oz) / gVal);
+            addOpt('g', 'g (grams)', Math.round(gVal), (amt) => amt / gVal);
+          } else {
+            addOpt('g', 'g (grams)', gVal, (amt) => amt / gVal);
+            addOpt('oz', 'oz (ounces)', Math.round((gVal / WT_TO_G.oz) * 10) / 10, (amt) => (amt * WT_TO_G.oz) / gVal);
+          }
+          addOpt('lb', 'lb (pounds)', Math.round((gVal / WT_TO_G.lb) * 100) / 100, (amt) => (amt * WT_TO_G.lb) / gVal);
+          addOpt('serving', `serving (${raw})`, 1, (amt) => amt);
+          return options;
+        }
+
+        // Case 2: Volume / liquid serving (ml, fl oz, cup, tbsp, tsp)
+        if (directMl || directTbsp || directTsp || (isLiquidWord && (directOz || directCup))) {
+          let mlVal = baseMl || (directTbsp ? baseQty * VOL_TO_ML.tbsp : directTsp ? baseQty * VOL_TO_ML.tsp : directCup ? baseQty * VOL_TO_ML.cup : 240);
+          if (directTbsp) addOpt('tbsp', 'tbsp', baseQty, (amt) => (amt * VOL_TO_ML.tbsp) / mlVal);
+          else if (directTsp) addOpt('tsp', 'tsp', baseQty, (amt) => (amt * VOL_TO_ML.tsp) / mlVal);
+          else if (directOz) addOpt('fl oz', 'fl oz', Number(directOz[1]), (amt) => (amt * VOL_TO_ML['fl oz']) / mlVal);
+          else if (directCup) addOpt('cup', 'cup', baseQty, (amt) => (amt * VOL_TO_ML.cup) / mlVal);
+          else addOpt('ml', 'ml', Math.round(mlVal), (amt) => amt / mlVal);
+
+          addOpt('cup', 'cup', Math.round((mlVal / VOL_TO_ML.cup) * 100) / 100, (amt) => (amt * VOL_TO_ML.cup) / mlVal);
+          addOpt('fl oz', 'fl oz', Math.round((mlVal / VOL_TO_ML['fl oz']) * 10) / 10, (amt) => (amt * VOL_TO_ML['fl oz']) / mlVal);
+          addOpt('ml', 'ml', Math.round(mlVal), (amt) => amt / mlVal);
+          addOpt('tbsp', 'tbsp', Math.round((mlVal / VOL_TO_ML.tbsp) * 10) / 10, (amt) => (amt * VOL_TO_ML.tbsp) / mlVal);
+          addOpt('tsp', 'tsp', Math.round((mlVal / VOL_TO_ML.tsp) * 10) / 10, (amt) => (amt * VOL_TO_ML.tsp) / mlVal);
+          if (baseG) {
+            addOpt('g', 'g (grams)', baseG, (amt) => amt / baseG);
+            addOpt('oz', 'oz (ounces)', Math.round((baseG / WT_TO_G.oz) * 10) / 10, (amt) => (amt * WT_TO_G.oz) / baseG);
+          }
+          addOpt('serving', `serving (${raw})`, 1, (amt) => amt);
+          return options;
+        }
+
+        // Case 3: Countable / unit serving (slice, bar, cup, bowl, piece, egg, scoop, medium, wrap, bottle, can, etc.)
+        const unitWords = [
+          ['slice', 'slices'], ['bar', 'bars'], ['piece', 'pieces'], ['egg', 'eggs'],
+          ['bowl', 'bowls'], ['cup', 'cups'], ['wrap', 'wraps'], ['sandwich', 'sandwiches'],
+          ['burger', 'burgers'], ['scoop', 'scoops'], ['bottle', 'bottles'], ['can', 'cans'],
+          ['jar', 'jars'], ['stick', 'sticks'], ['cake', 'cakes'], ['bagel', 'bagels'],
+          ['tortilla', 'tortillas'], ['plate', 'plates'], ['ear', 'ears'], ['half', 'halves'],
+          ['fillet', 'fillets'], ['large', 'large'], ['medium', 'medium'], ['small', 'small'],
+          ['serving', 'servings']
+        ];
+        let matchedUnit = 'serving';
+        for (const [sing, plur] of unitWords) {
+          if (new RegExp(`\\b(${sing}|${plur})\\b`, 'i').test(lower)) {
+            matchedUnit = sing;
+            break;
+          }
+        }
+        // Special case: "(2)" in food name with "2 large" eggs etc.
+        if (matchedUnit === 'large' && /egg/.test(nameLower)) matchedUnit = 'egg';
+        if (matchedUnit === 'medium' && /apple|banana|orange|potato|pepper/.test(nameLower)) matchedUnit = 'whole';
+        if (matchedUnit === 'half' && /avocado/.test(lower)) matchedUnit = 'half avocado';
+
+        const displayUnit = matchedUnit === 'serving' ? `serving (${raw})` : matchedUnit;
+        addOpt(matchedUnit, displayUnit, baseQty, (amt) => amt / baseQty);
+        if (baseG) {
+          addOpt('g', 'g (grams)', baseG, (amt) => amt / baseG);
+          addOpt('oz', 'oz (ounces)', Math.round((baseG / WT_TO_G.oz) * 10) / 10, (amt) => (amt * WT_TO_G.oz) / baseG);
+        }
+        if (matchedUnit !== 'serving') {
+          addOpt('serving', `serving (${raw})`, 1, (amt) => amt);
+        }
+        if (!baseG && matchedUnit === 'cup') {
+          addOpt('tbsp', 'tbsp', baseQty * 16, (amt) => amt / (baseQty * 16));
+        }
+        return options;
+      }
+
+      let pendingServFood = null;
+      let pendingServOptions = [];
+
+      function updateServingPreview() {
+        if (!pendingServFood) return;
+        const unitId = document.getElementById('servUnitSelect').value;
+        const opt = pendingServOptions.find((o) => o.id === unitId) || pendingServOptions[0];
+        const amt = Math.max(0, Number(document.getElementById('servAmountInput').value) || 0);
+        const mult = opt ? opt.toMult(amt) : 1;
+        document.getElementById('servPrevKcal').textContent = Math.round((Number(pendingServFood.kcal) || 0) * mult).toLocaleString();
+        document.getElementById('servPrevPro').textContent = `${Math.round((Number(pendingServFood.protein) || 0) * mult)}g`;
+        document.getElementById('servPrevCarb').textContent = `${Math.round((Number(pendingServFood.carbs) || 0) * mult)}g`;
+        document.getElementById('servPrevFat').textContent = `${Math.round((Number(pendingServFood.fat) || 0) * mult)}g`;
+        document.getElementById('servPrevFib').textContent = `${Math.round((Number(pendingServFood.fiber) || 0) * mult)}g`;
+      }
+
+      function openServingModal(food) {
+        if (!food) return;
+        pendingServFood = food;
+        pendingServOptions = inferServingOptions(food);
+        document.getElementById('servingTitle').textContent = food.name;
+        document.getElementById('servingBaseLabel').textContent = `Base: ${food.serving || '1 serving'} • ${Math.round(food.kcal)} kcal`;
+        const sel = document.getElementById('servUnitSelect');
+        sel.innerHTML = pendingServOptions.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+        document.getElementById('servAmountInput').value = fmtNum(pendingServOptions[0].defaultAmount);
+        document.getElementById('servMealSlot').value = activeAddSlot;
+        updateServingPreview();
+        openModal('servingModal');
+        setTimeout(() => {
+          const inp = document.getElementById('servAmountInput');
+          inp.focus();
+          inp.select();
+        }, 220);
+      }
+
+      document.getElementById('servUnitSelect').addEventListener('change', (e) => {
+        const opt = pendingServOptions.find((o) => o.id === e.target.value);
+        if (opt) document.getElementById('servAmountInput').value = fmtNum(opt.defaultAmount);
+        updateServingPreview();
+      });
+      document.getElementById('servAmountInput').addEventListener('input', updateServingPreview);
+      document.getElementById('servingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!pendingServFood) return;
+        const unitId = document.getElementById('servUnitSelect').value;
+        const opt = pendingServOptions.find((o) => o.id === unitId) || pendingServOptions[0];
+        const amt = Number(document.getElementById('servAmountInput').value);
+        if (!amt || amt <= 0) { showToast('Enter a serving amount'); return; }
+        const mult = opt.toMult(amt);
+        const slot = document.getElementById('servMealSlot').value;
+        const label = opt.id === 'serving' ? `${fmtNum(amt)} ${amt === 1 ? 'serving' : 'servings'}` : `${fmtNum(amt)} ${opt.id}`;
+        addFoodEntry(slot, {
+          name: pendingServFood.name,
+          serving: label,
+          kcal: Math.round((Number(pendingServFood.kcal) || 0) * mult),
+          protein: Math.round((Number(pendingServFood.protein) || 0) * mult),
+          carbs: Math.round((Number(pendingServFood.carbs) || 0) * mult),
+          fat: Math.round((Number(pendingServFood.fat) || 0) * mult),
+          fiber: Math.round((Number(pendingServFood.fiber) || 0) * mult)
+        });
+        pendingServFood = null;
+        closeModal('servingModal');
+        closeModal('addFoodModal');
+      });
+
       document.getElementById('recentFoodsRow').addEventListener('click', (e) => {
         const b = e.target.closest('[data-recent-idx]');
         if (!b) return;
         const arr = document.getElementById('recentFoodsRow')._items || [];
         const rf = arr[Number(b.dataset.recentIdx)];
-        if (rf) { addFoodEntry(activeAddSlot, rf); closeModal('addFoodModal'); }
+        if (rf) openServingModal(rf);
       });
 
       document.getElementById('foodLibraryList').addEventListener('click', (e) => {
@@ -2595,17 +2831,11 @@
         }
         const dc = e.target.closest('[data-del-c]');
         if (dc) { state.customFoods.splice(Number(dc.dataset.delC), 1); saveState(); renderFoodLibrary(document.getElementById('foodSearchInput').value); return; }
-        const qf = e.target.closest('[data-qf]');
-        if (qf) { const f = findFoodByKey(qf.dataset.qf); if (f) { addFoodEntry(activeAddSlot, f); closeModal('addFoodModal'); } return; }
-        const lm = e.target.closest('[data-lm]');
-        if (lm) {
-          const f = findFoodByKey(lm.dataset.lm);
-          const m = Number(lm.dataset.m) || 1;
-          if (f) { addFoodEntry(activeAddSlot, { name: f.name, serving: `${m}× ${f.serving}`, kcal: Math.round(f.kcal * m), protein: Math.round(f.protein * m), carbs: Math.round(f.carbs * m), fat: Math.round(f.fat * m), fiber: Math.round((f.fiber || 0) * m) }); expandedFoodKey = null; closeModal('addFoodModal'); }
-          return;
+        const sel = e.target.closest('[data-select-food]');
+        if (sel) {
+          const f = findFoodByKey(sel.dataset.selectFood);
+          if (f) openServingModal(f);
         }
-        const exp = e.target.closest('[data-exp]');
-        if (exp) { expandedFoodKey = expandedFoodKey === exp.dataset.exp ? null : exp.dataset.exp; renderFoodLibrary(document.getElementById('foodSearchInput').value); }
       });
 
       document.getElementById('toggleCustomFormBtn').addEventListener('click', () => document.getElementById('customFoodForm').classList.toggle('hidden'));
@@ -2642,17 +2872,32 @@
             <span class="mono text-xs text-zinc-300 shrink-0">${p.kcal}</span>
           </button>`).join('');
       }
+      let scannedUnitOptions = [];
       function showScanned(prod) {
-        scannedProduct = prod; scannedServings = 1; playBeep(); updateScannedUI();
+        scannedProduct = prod;
+        scannedUnitOptions = inferServingOptions(prod);
+        const sel = document.getElementById('scannedUnitSelect');
+        sel.innerHTML = scannedUnitOptions.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+        document.getElementById('scannedAmountInput').value = fmtNum(scannedUnitOptions[0].defaultAmount);
+        playBeep();
+        updateScannedUI();
         document.getElementById('scannedResultCard').classList.remove('hidden');
         document.getElementById('manualBarcodeInput').value = prod.upc;
       }
+      function getScannedMultAndLabel() {
+        const unitId = document.getElementById('scannedUnitSelect').value;
+        const opt = scannedUnitOptions.find((o) => o.id === unitId) || scannedUnitOptions[0];
+        const amt = Math.max(0, Number(document.getElementById('scannedAmountInput').value) || 0);
+        const m = opt ? opt.toMult(amt) : 1;
+        const lbl = opt ? (opt.id === 'serving' ? `${fmtNum(amt)} ${amt === 1 ? 'serving' : 'servings'}` : `${fmtNum(amt)} ${opt.id}`) : `${fmtNum(amt)} srv`;
+        return { m, lbl, amt };
+      }
       function updateScannedUI() {
-        if (!scannedProduct) return; const m = scannedServings;
+        if (!scannedProduct) return;
+        const { m } = getScannedMultAndLabel();
         document.getElementById('scannedName').textContent = scannedProduct.name;
         document.getElementById('scannedMeta').textContent = `P ${Math.round(scannedProduct.protein * m)}g • C ${Math.round(scannedProduct.carbs * m)}g • F ${Math.round(scannedProduct.fat * m)}g`;
         document.getElementById('scannedKcal').textContent = `${Math.round(scannedProduct.kcal * m)} kcal`;
-        document.getElementById('scanServVal').textContent = `${m.toFixed(1)} srv`;
       }
       document.getElementById('sampleBarcodesGrid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-upc]'); if (!b) return;
@@ -2668,12 +2913,18 @@
         btn.textContent = 'Lookup'; btn.disabled = false;
         if (live) { showScanned(live); showToast('Matched Open Food Facts'); } else showToast('Not found online / preview blocked');
       });
-      document.getElementById('scanServMinus').addEventListener('click', () => { scannedServings = Math.max(0.5, scannedServings - 0.5); updateScannedUI(); });
-      document.getElementById('scanServPlus').addEventListener('click', () => { scannedServings = Math.min(5, scannedServings + 0.5); updateScannedUI(); });
+      document.getElementById('scannedUnitSelect').addEventListener('change', (e) => {
+        const opt = scannedUnitOptions.find((o) => o.id === e.target.value);
+        if (opt) document.getElementById('scannedAmountInput').value = fmtNum(opt.defaultAmount);
+        updateScannedUI();
+      });
+      document.getElementById('scannedAmountInput').addEventListener('input', updateScannedUI);
       document.getElementById('confirmScannedLogBtn').addEventListener('click', () => {
-        if (!scannedProduct) return; const m = scannedServings;
+        if (!scannedProduct) return;
+        const { m, lbl, amt } = getScannedMultAndLabel();
+        if (!amt || amt <= 0) { showToast('Enter a serving amount'); return; }
         addFoodEntry(document.getElementById('scannedMealSlot').value, {
-          name: scannedProduct.name, serving: `${m.toFixed(1)}× ${scannedProduct.serving}`,
+          name: scannedProduct.name, serving: lbl,
           kcal: Math.round(scannedProduct.kcal * m), protein: Math.round(scannedProduct.protein * m),
           carbs: Math.round(scannedProduct.carbs * m), fat: Math.round(scannedProduct.fat * m), fiber: Math.round((scannedProduct.fiber || 0) * m)
         });
