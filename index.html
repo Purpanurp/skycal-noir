@@ -652,7 +652,7 @@
           </div>
           <div>
             <label class="block mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1" for="scannedAmountInput">Amount</label>
-            <input id="scannedAmountInput" type="number" inputmode="decimal" step="any" min="0.01" value="1" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+            <input id="scannedAmountInput" type="number" inputmode="decimal" step="1" min="0.01" value="1" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
           </div>
         </div>
         <div class="mt-2">
@@ -984,7 +984,7 @@
         <button data-close="servingModal" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
       </div>
 
-      <form id="servingForm" class="space-y-3">
+      <form id="servingForm" novalidate class="space-y-3">
         <!-- Live Nutrition Preview -->
         <div class="glass-subtle p-3.5 flex items-center justify-between gap-3">
           <div>
@@ -1007,7 +1007,7 @@
           </div>
           <div>
             <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="servAmountInput">Serving</label>
-            <input id="servAmountInput" type="number" inputmode="decimal" step="any" min="0.01" required placeholder="1" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+            <input id="servAmountInput" type="number" inputmode="decimal" step="1" min="0.01" required placeholder="1" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
           </div>
         </div>
 
@@ -2604,7 +2604,7 @@
       const findFoodByKey = (key) => [...getAllFoods(), ...globalResults].find((x) => x._key === key);
 
       // ==================== SMART MEASUREMENT & SERVING ENGINE ====================
-      const VOL_TO_ML = { ml: 1, tsp: 4.92892, tbsp: 14.7868, 'fl oz': 29.5735, cup: 240 };
+      const VOL_TO_ML = { ml: 1, tsp: 5, tbsp: 15, 'fl oz': 29.5735, cup: 240 };
       const WT_TO_G = { g: 1, oz: 28.3495, lb: 453.592 };
 
       function fmtNum(n) {
@@ -2619,8 +2619,8 @@
         const nameLower = String((food && food.name) || '').toLowerCase();
 
         // Check if parenthetical gram/ml exists e.g. "1 bar (52g)", "2 tbsp (32g)", "1 cup (240ml)"
-        const parenG = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*g\s*\)/i);
-        const parenMl = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*ml\s*\)/i);
+        const parenG = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*g\s*\)/i) || raw.match(/\b(\d+(?:\.\d+)?)\s*g\b/i);
+        const parenMl = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*ml\s*\)/i) || raw.match(/\b(\d+(?:\.\d+)?)\s*ml\b/i);
         const parenOz = raw.match(/\(\s*(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\s*\)/i);
         const leadNumM = raw.match(/^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?\s*([a-z]+(?:\s+[a-z]+)?)?/i);
         let baseQty = 1;
@@ -2629,7 +2629,7 @@
           if (!Number.isFinite(baseQty) || baseQty <= 0) baseQty = 1;
         }
 
-        const isLiquidWord = /\b(milk|latte|coffee|brew|shake|juice|water|tea|smoothie|oil|sauce|drink)\b/.test(nameLower + ' ' + lower);
+        const isLiquidWord = /\b(milk|creamer|cream|latte|coffee|espresso|brew|shake|juice|water|tea|smoothie|oil|sauce|syrup|dressing|vinegar|soda|cola|broth|soup|drink|cider|kombucha|half and half)\b/.test(nameLower + ' ' + lower);
         const options = [];
         const addOpt = (id, label, defaultAmount, toMult) => {
           if (!options.some((o) => o.id === id)) options.push({ id, label, defaultAmount, toMult });
@@ -2680,17 +2680,18 @@
         }
 
         // Case 2: Volume / liquid serving (ml, fl oz, cup, tbsp, tsp)
-        if (directMl || directTbsp || directTsp || (isLiquidWord && (directOz || directCup))) {
+        if (directMl || baseMl || directTbsp || directTsp || (isLiquidWord && (directOz || directCup))) {
           let mlVal = baseMl || (directTbsp ? baseQty * VOL_TO_ML.tbsp : directTsp ? baseQty * VOL_TO_ML.tsp : directCup ? baseQty * VOL_TO_ML.cup : 240);
-          if (directTbsp) addOpt('tbsp', 'tbsp', baseQty, (amt) => (amt * VOL_TO_ML.tbsp) / mlVal);
+          if (directMl) addOpt('ml', 'ml (milliliters)', mlVal, (amt) => amt / mlVal);
+          else if (directTbsp) addOpt('tbsp', 'tbsp', baseQty, (amt) => (amt * VOL_TO_ML.tbsp) / mlVal);
           else if (directTsp) addOpt('tsp', 'tsp', baseQty, (amt) => (amt * VOL_TO_ML.tsp) / mlVal);
           else if (directOz) addOpt('fl oz', 'fl oz', Number(directOz[1]), (amt) => (amt * VOL_TO_ML['fl oz']) / mlVal);
           else if (directCup) addOpt('cup', 'cup', baseQty, (amt) => (amt * VOL_TO_ML.cup) / mlVal);
-          else addOpt('ml', 'ml', Math.round(mlVal), (amt) => amt / mlVal);
+          else addOpt('ml', 'ml (milliliters)', Math.round(mlVal), (amt) => amt / mlVal);
 
-          addOpt('cup', 'cup', Math.round((mlVal / VOL_TO_ML.cup) * 100) / 100, (amt) => (amt * VOL_TO_ML.cup) / mlVal);
+          addOpt('ml', 'ml (milliliters)', Math.round(mlVal), (amt) => amt / mlVal);
           addOpt('fl oz', 'fl oz', Math.round((mlVal / VOL_TO_ML['fl oz']) * 10) / 10, (amt) => (amt * VOL_TO_ML['fl oz']) / mlVal);
-          addOpt('ml', 'ml', Math.round(mlVal), (amt) => amt / mlVal);
+          addOpt('cup', 'cup', Math.round((mlVal / VOL_TO_ML.cup) * 100) / 100, (amt) => (amt * VOL_TO_ML.cup) / mlVal);
           addOpt('tbsp', 'tbsp', Math.round((mlVal / VOL_TO_ML.tbsp) * 10) / 10, (amt) => (amt * VOL_TO_ML.tbsp) / mlVal);
           addOpt('tsp', 'tsp', Math.round((mlVal / VOL_TO_ML.tsp) * 10) / 10, (amt) => (amt * VOL_TO_ML.tsp) / mlVal);
           if (baseG) {
