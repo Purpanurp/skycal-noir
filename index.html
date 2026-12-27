@@ -101,7 +101,7 @@
     /* Safe-area padding for iPhone notch / Dynamic Island & Home Indicator */
     .safe-main {
       padding-top: calc(16px + env(safe-area-inset-top, 0px));
-      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
     }
     .safe-bottom {
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -109,6 +109,44 @@
     .safe-popover {
       bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     }
+    .safe-dots {
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+    #appPager {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: visible;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    #appPager::-webkit-scrollbar { display: none; }
+    .pager-page {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    .pager-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.28);
+      transition: all 0.25s ease;
+    }
+    .pager-dot.active {
+      width: 18px;
+      background: rgba(255, 255, 255, 0.95);
+    }
+    body.theme-ash .pager-dot { background: rgba(0, 0, 0, 0.2); }
+    body.theme-ash .pager-dot.active { background: #18181b; }
+    body.theme-ash .wt-goal-fill { background: #18181b !important; }
+    body.theme-ash .wt-chart-stroke { stroke: #18181b !important; }
 
     body.theme-ash .text-white,
     body.theme-ash .text-zinc-100,
@@ -356,7 +394,9 @@
   <div class="vignette" aria-hidden="true"></div>
   <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
 
-  <main class="relative z-10 max-w-[444px] mx-auto px-4 safe-main space-y-3.5">
+  <div id="appPager" aria-label="Swipe between Today and Weight Tracker">
+    <section id="pageToday" class="pager-page">
+      <main class="relative z-10 max-w-[444px] mx-auto px-4 safe-main space-y-3.5">
     <!-- Top Identity & Live Telemetry Header -->
     <header class="flex items-center justify-between gap-2 px-0.5">
       <div class="flex items-center gap-3 min-w-0">
@@ -525,7 +565,10 @@
           <span class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Weight Trend</span>
           <span id="weightDeltaBadge" class="mono text-[10px] text-zinc-500"></span>
         </div>
-        <button id="toggleWeightFormBtn" type="button" class="px-2.5 py-0.5 rounded-full bg-white/[0.08] hover:bg-white hover:text-black mono text-[10px] uppercase tracking-wider text-zinc-300 transition">+ Log</button>
+        <div class="flex items-center gap-1.5">
+          <button id="openWeightPageBtn" type="button" class="px-2 py-0.5 rounded-full bg-white/[0.05] hover:bg-white/[0.15] mono text-[10px] text-zinc-400 hover:text-white transition">Graphs &rarr;</button>
+          <button id="toggleWeightFormBtn" type="button" class="px-2.5 py-0.5 rounded-full bg-white/[0.08] hover:bg-white hover:text-black mono text-[10px] uppercase tracking-wider text-zinc-300 transition">+ Log</button>
+        </div>
       </div>
       <div class="flex items-end justify-between gap-4 pt-3">
         <div class="shrink-0">
@@ -556,7 +599,149 @@
       <span>skycal.noir</span>
       <span>MONOCHROME // 2026</span>
     </footer>
-  </main>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 2: WEIGHT TRACKER ==================== -->
+    <section id="pageWeight" class="pager-page" aria-label="Weight Tracker">
+      <div class="relative z-10 max-w-[444px] mx-auto px-4 safe-main space-y-3.5">
+        <!-- Weight Page Header -->
+        <header class="flex items-center justify-between gap-2 px-0.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="backToTodayBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/12 mono text-[10px] uppercase tracking-wider text-zinc-200 transition shrink-0">&larr; Today</button>
+            <div class="min-w-0">
+              <h2 class="text-[19px] font-medium tracking-tight text-white leading-tight">Weight</h2>
+              <div id="wtHeaderSub" class="mono text-[10px] uppercase tracking-widest text-zinc-400">TREND TELEMETRY // LB</div>
+            </div>
+          </div>
+          <span id="wtEntryCountPill" class="mono text-[10px] px-2 py-1 border border-white/15 rounded-full text-zinc-400 shrink-0">0 LOGS</span>
+        </header>
+
+        <!-- Hero Current Weight & Quick Check-in -->
+        <section class="glass p-5 space-y-4">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1">Current Weight</div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="wtHeroVal" class="mono text-[42px] font-light leading-none tracking-tight text-white">—</span>
+                <span id="wtHeroUnit" class="mono text-sm text-zinc-500">lb</span>
+              </div>
+            </div>
+            <div class="text-right space-y-1">
+              <div id="wtHero7dBadge" class="mono text-[11px] text-zinc-300">—</div>
+              <div id="wtHeroAllBadge" class="mono text-[10px] text-zinc-500">—</div>
+            </div>
+          </div>
+
+          <form id="wtPageLogForm" novalidate class="pt-3 border-t border-white/[0.09] grid grid-cols-12 gap-2">
+            <input id="wtPageDate" type="date" class="col-span-5 px-2.5 py-2 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+            <input id="wtPageInput" type="number" inputmode="decimal" step="0.1" min="20" max="700" placeholder="Weight" class="col-span-4 px-2.5 py-2 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white placeholder-zinc-600 outline-none focus:border-white/40" />
+            <button type="submit" class="col-span-3 py-2 rounded-xl bg-white text-black mono text-[11px] font-semibold uppercase tracking-wider hover:bg-zinc-200 transition">Save</button>
+          </form>
+        </section>
+
+        <!-- Interactive Weight Trend Graph -->
+        <section class="glass p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.09]">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Trend Graph</div>
+              <div id="wtChartReadout" class="mono text-[10px] text-zinc-500 mt-0.5">Tap a point to inspect</div>
+            </div>
+            <div id="wtRangeTabs" class="flex items-center gap-1 p-0.5 rounded-lg bg-white/[0.06] border border-white/10">
+              <button type="button" data-wt-range="7" class="wt-range-btn px-2 py-1 rounded-md mono text-[10px] text-zinc-400 hover:text-white transition">7D</button>
+              <button type="button" data-wt-range="30" class="wt-range-btn px-2 py-1 rounded-md mono text-[10px] bg-white text-black font-semibold transition">30D</button>
+              <button type="button" data-wt-range="90" class="wt-range-btn px-2 py-1 rounded-md mono text-[10px] text-zinc-400 hover:text-white transition">90D</button>
+              <button type="button" data-wt-range="all" class="wt-range-btn px-2 py-1 rounded-md mono text-[10px] text-zinc-400 hover:text-white transition">ALL</button>
+            </div>
+          </div>
+
+          <div id="wtMainChart" class="w-full h-[200px] flex items-center justify-center"></div>
+
+          <div class="flex items-center justify-between pt-1 mono text-[10px] text-zinc-500">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="inline-block w-2.5 h-[2px] bg-white/85"></span>Daily</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block w-3 border-t border-dashed border-zinc-300"></span>7D Avg</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block w-3 border-t border-dotted border-zinc-500"></span>Goal</span>
+            </div>
+            <span id="wtRangeSpanLabel"></span>
+          </div>
+        </section>
+
+        <!-- 2x2 Telemetry Stats Grid -->
+        <section class="grid grid-cols-2 gap-2.5">
+          <div class="glass p-3.5">
+            <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">7-Day Avg</div>
+            <div id="wtStat7Avg" class="mono text-[22px] font-light text-white mt-1 leading-none">—</div>
+            <div id="wtStat7Sub" class="mono text-[10px] text-zinc-500 mt-1.5">Rolling mean</div>
+          </div>
+          <div class="glass p-3.5">
+            <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">Weekly Rate</div>
+            <div id="wtStatRate" class="mono text-[22px] font-light text-white mt-1 leading-none">—</div>
+            <div id="wtStatRateSub" class="mono text-[10px] text-zinc-500 mt-1.5">Trend slope</div>
+          </div>
+          <div class="glass p-3.5">
+            <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">Low / High</div>
+            <div id="wtStatRange" class="mono text-[18px] font-light text-white mt-1 leading-none">—</div>
+            <div id="wtStatRangeSub" class="mono text-[10px] text-zinc-500 mt-1.5">Selected period</div>
+          </div>
+          <div class="glass p-3.5">
+            <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">To Goal</div>
+            <div id="wtStatGoalLeft" class="mono text-[22px] font-light text-white mt-1 leading-none">—</div>
+            <div id="wtStatEta" class="mono text-[10px] text-zinc-500 mt-1.5">Set target below</div>
+          </div>
+        </section>
+
+        <!-- Goal Weight Progress Card -->
+        <section class="glass p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Goal Weight</span>
+            <span id="wtGoalPctLabel" class="mono text-[10px] text-zinc-400">—</span>
+          </div>
+          <div class="track h-2">
+            <div id="wtGoalProgressBar" class="wt-goal-fill h-full rounded-full bg-white transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between mono text-[10px] text-zinc-500">
+            <span id="wtGoalStartLabel">Start: —</span>
+            <span id="wtGoalTargetLabel">Goal: —</span>
+          </div>
+          <form id="wtGoalForm" novalidate class="pt-2 border-t border-white/[0.08] flex items-center gap-2">
+            <input id="wtGoalInput" type="number" inputmode="decimal" step="0.1" min="20" max="700" placeholder="Target weight" class="flex-1 px-3 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white placeholder-zinc-600 outline-none focus:border-white/40" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-white text-black mono text-[10px] font-semibold uppercase tracking-wider hover:bg-zinc-200 transition">Set</button>
+            <button id="wtGoalClearBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] mono text-[10px] text-zinc-400 hover:text-white transition">Clear</button>
+          </form>
+        </section>
+
+        <!-- 7-Day Calorie Intake vs Goal Chart -->
+        <section class="glass p-4 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.09]">
+            <span class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">7-Day Intake vs Goal</span>
+            <span id="wtAvgKcalLabel" class="mono text-[10px] text-zinc-500">— avg kcal</span>
+          </div>
+          <div id="wtKcalBars" class="w-full h-[110px]"></div>
+        </section>
+
+        <!-- Check-in History -->
+        <section class="glass p-4">
+          <div class="flex items-center justify-between pb-2.5 border-b border-white/[0.09]">
+            <span class="mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Check-in History</span>
+            <span id="wtHistoryCount" class="mono text-[10px] text-zinc-500">0 entries</span>
+          </div>
+          <div id="wtHistoryList" class="divide-y divide-white/[0.06] pt-1 max-h-[260px] overflow-y-auto no-scrollbar"></div>
+        </section>
+
+        <footer class="pt-1 pb-2 flex items-center justify-between px-1 mono text-[10px] uppercase tracking-widest text-zinc-600">
+          <span>skycal.noir</span>
+          <span>WEIGHT // TRACKER</span>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <!-- Swipe Page Indicator Dots (Apple Weather style) -->
+  <div id="pagerDots" class="fixed safe-dots left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/10" role="tablist" aria-label="Pages">
+    <button type="button" data-page-dot="0" class="pager-dot active" aria-label="Today page" role="tab" aria-selected="true"></button>
+    <button type="button" data-page-dot="1" class="pager-dot" aria-label="Weight Tracker page" role="tab" aria-selected="false"></button>
+  </div>
 
   <!-- Floating Smoked Glass Pill Dock (Order: Log, Scan, AI) -->
   <nav class="fixed safe-bottom left-1/2 -translate-x-1/2 z-30 glass !rounded-full px-1.5 py-1.5 flex items-center gap-1 shadow-2xl" aria-label="Main navigation">
@@ -2252,6 +2437,7 @@
           cntEl.textContent = 'No check-ins';
           deltaEl.textContent = '';
           sparkEl.innerHTML = `<span class="mono text-[10px] text-zinc-600">Tap + Log to start</span>`;
+          if (typeof renderWeightPage === 'function') renderWeightPage();
           return;
         }
         const latest = log[log.length - 1];
@@ -2269,6 +2455,7 @@
         const w = 180, h = 44, pad = 5;
         if (recent.length === 1) {
           sparkEl.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><circle cx="${w - 8}" cy="${h/2}" r="3.5" fill="#fff"/></svg>`;
+          if (typeof renderWeightPage === 'function') renderWeightPage();
           return;
         }
         const vals = recent.map((x) => Number(x.value));
@@ -2294,6 +2481,7 @@
             <path d="${linePath}" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3" fill="#ffffff"/>
           </svg>`;
+        if (typeof renderWeightPage === 'function') renderWeightPage();
       }
 
       document.getElementById('toggleWeightFormBtn').addEventListener('click', () => {
@@ -2321,6 +2509,424 @@
         showToast(`Logged ${v.toFixed(1)} ${state.profile?.unit === 'metric' ? 'kg' : 'lb'}`);
       });
 
+      // ==================== PAGE 2: SWIPE PAGER & WEIGHT TRACKER ====================
+      let wtRange = '30';
+      let wtSelectedDate = null;
+      const pagerEl = document.getElementById('appPager');
+
+      function goToPage(idx) {
+        if (!pagerEl) return;
+        const w = pagerEl.clientWidth || window.innerWidth;
+        pagerEl.scrollTo({ left: idx * w, behavior: 'smooth' });
+        updatePagerDots(idx);
+        if (idx === 1) renderWeightPage();
+      }
+
+      function updatePagerDots(activeIdx) {
+        document.querySelectorAll('#pagerDots .pager-dot').forEach((d) => {
+          const on = Number(d.dataset.pageDot) === activeIdx;
+          d.classList.toggle('active', on);
+          d.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+
+      if (pagerEl) {
+        let pagerRaf = 0;
+        pagerEl.addEventListener('scroll', () => {
+          if (pagerRaf) return;
+          pagerRaf = requestAnimationFrame(() => {
+            pagerRaf = 0;
+            const w = pagerEl.clientWidth || 1;
+            const idx = Math.round(pagerEl.scrollLeft / w);
+            updatePagerDots(idx);
+          });
+        }, { passive: true });
+      }
+
+      document.getElementById('pagerDots').addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-page-dot]');
+        if (dot) goToPage(Number(dot.dataset.pageDot));
+      });
+      document.getElementById('openWeightPageBtn').addEventListener('click', () => goToPage(1));
+      document.getElementById('backToTodayBtn').addEventListener('click', () => goToPage(0));
+
+      function wtShortDate(iso) {
+        const p = String(iso || '').split('-').map(Number);
+        if (p.length !== 3) return iso;
+        const dt = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function wtCalcRolling7(sortedLog) {
+        const out = new Map();
+        for (let i = 0; i < sortedLog.length; i++) {
+          const curTs = new Date(sortedLog[i].date + 'T12:00:00').getTime();
+          let sum = 0, cnt = 0;
+          for (let j = i; j >= 0; j--) {
+            const ts = new Date(sortedLog[j].date + 'T12:00:00').getTime();
+            if (curTs - ts <= 6.5 * 86400000) { sum += Number(sortedLog[j].value); cnt++; }
+            else break;
+          }
+          out.set(sortedLog[i].date, sum / Math.max(1, cnt));
+        }
+        return out;
+      }
+
+      function wtLinearRatePerWeek(entries) {
+        if (entries.length < 2) return null;
+        const t0 = new Date(entries[0].date + 'T12:00:00').getTime();
+        const xs = entries.map((e) => (new Date(e.date + 'T12:00:00').getTime() - t0) / 86400000);
+        const spanDays = xs[xs.length - 1] - xs[0];
+        if (spanDays < 1) return null;
+        const ys = entries.map((e) => Number(e.value));
+        const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+        const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+        let num = 0, den = 0;
+        for (let i = 0; i < xs.length; i++) {
+          num += (xs[i] - mx) * (ys[i] - my);
+          den += (xs[i] - mx) * (xs[i] - mx);
+        }
+        return den > 0 ? (num / den) * 7 : null;
+      }
+
+      function renderWeightPage() {
+        const unit = (state.profile && state.profile.unit === 'metric') ? 'kg' : 'lb';
+        const log = [...(state.weightLog || [])].sort((a, b) => a.date.localeCompare(b.date));
+        const rolling = wtCalcRolling7(log);
+        const goal = (state.weightGoal != null && Number(state.weightGoal) > 0) ? Number(state.weightGoal) : null;
+
+        document.getElementById('wtHeaderSub').textContent = `TREND TELEMETRY // ${unit.toUpperCase()}`;
+        document.getElementById('wtHeroUnit').textContent = unit;
+        document.getElementById('wtEntryCountPill').textContent = `${log.length} ${log.length === 1 ? 'LOG' : 'LOGS'}`;
+        const dateEl = document.getElementById('wtPageDate');
+        if (dateEl && !dateEl.value) dateEl.value = dateOffsetKey(currentDayOffset);
+
+        const heroVal = document.getElementById('wtHeroVal');
+        const badge7 = document.getElementById('wtHero7dBadge');
+        const badgeAll = document.getElementById('wtHeroAllBadge');
+
+        if (!log.length) {
+          heroVal.textContent = '—';
+          badge7.textContent = 'No check-ins yet';
+          badgeAll.textContent = 'Add one below';
+        } else {
+          const latest = log[log.length - 1];
+          const latestVal = Number(latest.value);
+          heroVal.textContent = latestVal.toFixed(1);
+          const allDiff = latestVal - Number(log[0].value);
+          badgeAll.textContent = log.length >= 2 ? `All: ${allDiff > 0 ? '+' : ''}${allDiff.toFixed(1)} ${unit}` : 'First log';
+          const cutoff7 = new Date(latest.date + 'T12:00:00').getTime() - 7 * 86400000;
+          const ref7 = log.find((e) => new Date(e.date + 'T12:00:00').getTime() >= cutoff7);
+          if (ref7 && ref7.date !== latest.date) {
+            const d7 = latestVal - Number(ref7.value);
+            badge7.textContent = `7D: ${d7 > 0 ? '+' : ''}${d7.toFixed(1)} ${unit}`;
+          } else {
+            badge7.textContent = '7D: —';
+          }
+        }
+
+        // Filter entries for selected range
+        let filtered = log;
+        if (wtRange !== 'all' && log.length) {
+          const days = Number(wtRange);
+          const latestTs = new Date(log[log.length - 1].date + 'T12:00:00').getTime();
+          filtered = log.filter((e) => (latestTs - new Date(e.date + 'T12:00:00').getTime()) <= (days - 0.5) * 86400000);
+          if (filtered.length < 2 && log.length >= 2) filtered = log.slice(-Math.min(log.length, 2));
+        }
+
+        document.getElementById('wtRangeSpanLabel').textContent = filtered.length >= 2
+          ? `${wtShortDate(filtered[0].date)} – ${wtShortDate(filtered[filtered.length - 1].date)}`
+          : (filtered.length === 1 ? wtShortDate(filtered[0].date) : '');
+
+        // Main Interactive SVG Trend Chart
+        const chartEl = document.getElementById('wtMainChart');
+        const readoutEl = document.getElementById('wtChartReadout');
+        if (!filtered.length) {
+          chartEl.innerHTML = `<div class="mono text-xs text-zinc-500 text-center">Log your first weight above to plot your trend.</div>`;
+          readoutEl.textContent = 'Waiting for data';
+        } else {
+          const W = 380, H = 190, pL = 38, pR = 14, pT = 16, pB = 26;
+          const allY = filtered.map((e) => Number(e.value));
+          if (goal != null) allY.push(goal);
+          let yMin = Math.min(...allY), yMax = Math.max(...allY);
+          const span = Math.max(2, yMax - yMin);
+          yMin -= span * 0.14;
+          yMax += span * 0.14;
+          const ySpan = Math.max(1, yMax - yMin);
+
+          const xFor = (i) => filtered.length === 1
+            ? (pL + (W - pL - pR) / 2)
+            : pL + (i / (filtered.length - 1)) * (W - pL - pR);
+          const yFor = (v) => pT + ((yMax - v) / ySpan) * (H - pT - pB);
+
+          // Horizontal gridlines (4 levels)
+          let gridSvg = '';
+          for (let g = 0; g < 4; g++) {
+            const gv = yMin + (g / 3) * ySpan;
+            const gy = yFor(gv);
+            gridSvg += `<line x1="${pL}" y1="${gy.toFixed(1)}" x2="${W - pR}" y2="${gy.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+            gridSvg += `<text x="${pL - 6}" y="${(gy + 3).toFixed(1)}" text-anchor="end" fill="rgba(161,161,170,0.8)" font-size="9" font-family="ui-monospace,monospace">${gv.toFixed(1)}</text>`;
+          }
+
+          // Goal line
+          let goalSvg = '';
+          if (goal != null) {
+            const gy = yFor(goal);
+            goalSvg = `<line x1="${pL}" y1="${gy.toFixed(1)}" x2="${W - pR}" y2="${gy.toFixed(1)}" stroke="rgba(161,161,170,0.55)" stroke-width="1.2" stroke-dasharray="2,4"/>
+                       <text x="${W - pR}" y="${(gy - 4).toFixed(1)}" text-anchor="end" fill="rgba(161,161,170,0.85)" font-size="8.5" font-family="ui-monospace,monospace">GOAL ${goal.toFixed(1)}</text>`;
+          }
+
+          const pts = filtered.map((e, i) => ({
+            e,
+            x: xFor(i),
+            y: yFor(Number(e.value)),
+            avg: rolling.get(e.date) ?? Number(e.value),
+            yAvg: yFor(rolling.get(e.date) ?? Number(e.value))
+          }));
+
+          const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+          const avgPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yAvg.toFixed(1)}`).join(' ');
+          const areaPath = pts.length > 1
+            ? `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(H - pB).toFixed(1)} L${pts[0].x.toFixed(1)},${(H - pB).toFixed(1)} Z`
+            : '';
+
+          // X-axis date ticks (start, mid, end)
+          const tickIdxs = filtered.length === 1 ? [0] : (filtered.length === 2 ? [0, 1] : [0, Math.floor((filtered.length - 1) / 2), filtered.length - 1]);
+          const xTicks = tickIdxs.map((ti) =>
+            `<text x="${pts[ti].x.toFixed(1)}" y="${H - 7}" text-anchor="${ti === 0 && filtered.length > 1 ? 'start' : (ti === filtered.length - 1 && filtered.length > 1 ? 'end' : 'middle')}" fill="rgba(161,161,170,0.8)" font-size="9" font-family="ui-monospace,monospace">${wtShortDate(pts[ti].e.date)}</text>`
+          ).join('');
+
+          const activePt = pts.find((p) => p.e.date === wtSelectedDate) || pts[pts.length - 1];
+          readoutEl.textContent = `${wtShortDate(activePt.e.date)}: ${Number(activePt.e.value).toFixed(1)} ${unit}  •  7D avg ${activePt.avg.toFixed(1)}`;
+
+          const nodesSvg = pts.map((p) => {
+            const isSel = p.e.date === activePt.e.date;
+            return `<g class="wt-pt cursor-pointer" data-wt-date="${p.e.date}">
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent"/>
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? 4.5 : 2.5}" fill="${isSel ? '#ffffff' : 'rgba(255,255,255,0.75)'}" stroke="${isSel ? 'rgba(255,255,255,0.35)' : 'none'}" stroke-width="${isSel ? 4 : 0}"/>
+            </g>`;
+          }).join('');
+
+          chartEl.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible select-none">
+              <defs>
+                <linearGradient id="wtMainGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+                  <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </linearGradient>
+              </defs>
+              ${gridSvg}
+              ${goalSvg}
+              ${areaPath ? `<path d="${areaPath}" fill="url(#wtMainGrad)"/>` : ''}
+              ${pts.length > 1 ? `<path class="wt-chart-stroke" d="${linePath}" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+              ${pts.length > 1 ? `<path d="${avgPath}" fill="none" stroke="rgba(212,212,216,0.75)" stroke-width="1.4" stroke-dasharray="4,3" stroke-linecap="round"/>` : ''}
+              ${nodesSvg}
+              ${xTicks}
+            </svg>`;
+        }
+
+        // 2x2 Telemetry Stats
+        const latest = log.length ? log[log.length - 1] : null;
+        const avg7 = latest ? rolling.get(latest.date) : null;
+        document.getElementById('wtStat7Avg').textContent = avg7 != null ? `${avg7.toFixed(1)}` : '—';
+        document.getElementById('wtStat7Sub').textContent = avg7 != null ? `${unit} rolling mean` : 'Rolling mean';
+
+        const rate = wtLinearRatePerWeek(filtered);
+        document.getElementById('wtStatRate').textContent = rate != null ? `${rate > 0 ? '+' : ''}${rate.toFixed(2)}` : '—';
+        document.getElementById('wtStatRateSub').textContent = rate != null ? `${unit} / week` : 'Need 2+ days';
+
+        if (filtered.length) {
+          const vals = filtered.map((e) => Number(e.value));
+          document.getElementById('wtStatRange').textContent = `${Math.min(...vals).toFixed(1)} / ${Math.max(...vals).toFixed(1)}`;
+          document.getElementById('wtStatRangeSub').textContent = `${unit} in ${wtRange === 'all' ? 'all logs' : wtRange + 'D'}`;
+        } else {
+          document.getElementById('wtStatRange').textContent = '—';
+          document.getElementById('wtStatRangeSub').textContent = 'Selected period';
+        }
+
+        // Goal progress & ETA
+        const goalLeftEl = document.getElementById('wtStatGoalLeft');
+        const etaEl = document.getElementById('wtStatEta');
+        const pctEl = document.getElementById('wtGoalPctLabel');
+        const barEl = document.getElementById('wtGoalProgressBar');
+        const startLbl = document.getElementById('wtGoalStartLabel');
+        const targetLbl = document.getElementById('wtGoalTargetLabel');
+        const goalInput = document.getElementById('wtGoalInput');
+        if (goalInput && document.activeElement !== goalInput) goalInput.value = goal != null ? String(goal) : '';
+
+        if (goal != null && latest) {
+          const startVal = Number(log[0].value);
+          const curVal = Number(latest.value);
+          const rem = curVal - goal;
+          goalLeftEl.textContent = `${Math.abs(rem).toFixed(1)} ${unit}`;
+          targetLbl.textContent = `Goal: ${goal.toFixed(1)} ${unit}`;
+          startLbl.textContent = `Start: ${startVal.toFixed(1)} ${unit}`;
+          const totalDist = Math.abs(startVal - goal);
+          let pct = 0;
+          if (Math.abs(rem) < 0.15) pct = 100;
+          else if (totalDist > 0.1) {
+            const done = (startVal > goal) ? (startVal - curVal) : (curVal - startVal);
+            pct = Math.max(0, Math.min(100, Math.round((done / totalDist) * 100)));
+          }
+          pctEl.textContent = `${pct}%`;
+          barEl.style.width = `${pct}%`;
+
+          // ETA using trend rate if moving toward goal
+          const movingToward = rate != null && ((rem > 0 && rate < -0.05) || (rem < 0 && rate > 0.05));
+          if (Math.abs(rem) < 0.15) {
+            etaEl.textContent = 'Goal reached';
+          } else if (movingToward) {
+            const wks = Math.abs(rem / rate);
+            const etaDate = new Date(Date.now() + wks * 7 * 86400000);
+            etaEl.textContent = `Est. ~${Math.ceil(wks)}w (${etaDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`;
+          } else {
+            etaEl.textContent = rem > 0 ? 'To lose' : 'To gain';
+          }
+        } else {
+          goalLeftEl.textContent = '—';
+          etaEl.textContent = goal != null ? 'Log weight first' : 'Set target below';
+          pctEl.textContent = goal != null ? '0%' : '—';
+          barEl.style.width = '0%';
+          startLbl.textContent = log.length ? `Start: ${Number(log[0].value).toFixed(1)} ${unit}` : 'Start: —';
+          targetLbl.textContent = goal != null ? `Goal: ${goal.toFixed(1)} ${unit}` : 'Goal: —';
+        }
+
+        // 7-Day Calorie Intake vs Goal Bar Chart
+        const kGoal = Number((state.goals && state.goals.kcal) || 2000);
+        const days7 = [];
+        let kSum = 0, kCnt = 0;
+        for (let off = -6; off <= 0; off++) {
+          const dk = dateOffsetKey(currentDayOffset + off);
+          const day = state.days && state.days[dk];
+          let tot = 0;
+          if (day && day.meals) {
+            for (const sl of ['breakfast', 'lunch', 'dinner', 'snacks']) {
+              for (const it of (day.meals[sl] || [])) tot += Number(it.kcal) || 0;
+            }
+          }
+          if (tot > 0) { kSum += tot; kCnt++; }
+          days7.push({ dk, lbl: wtShortDate(dk).replace(/\s\d+$/, '').slice(0, 3) + ' ' + dk.slice(8), kcal: Math.round(tot) });
+        }
+        document.getElementById('wtAvgKcalLabel').textContent = kCnt ? `${Math.round(kSum / kCnt).toLocaleString()} avg kcal` : '— avg kcal';
+        const maxK = Math.max(kGoal * 1.15, ...days7.map((d) => d.kcal), 1000);
+        const goalPctY = Math.round((kGoal / maxK) * 76);
+        document.getElementById('wtKcalBars').innerHTML = `
+          <div class="relative h-[92px] flex items-end justify-between gap-2 pt-3">
+            <div class="absolute left-0 right-0 border-t border-dashed border-white/25 pointer-events-none" style="bottom: ${18 + goalPctY}px">
+              <span class="mono text-[8px] text-zinc-500 bg-black/50 px-1 rounded absolute -top-2.5 right-0">${kGoal}</span>
+            </div>
+            ${days7.map((d) => {
+              const bh = d.kcal > 0 ? Math.max(4, Math.round((d.kcal / maxK) * 76)) : 2;
+              const over = d.kcal > kGoal;
+              const fill = d.kcal === 0 ? 'bg-white/10' : (over ? 'bg-red-400/80' : 'bg-white/85');
+              return `<div class="flex-1 flex flex-col items-center gap-1 min-w-0">
+                <div class="w-full max-w-[26px] rounded-t-sm ${fill} transition-all" style="height: ${bh}px" title="${d.dk}: ${d.kcal} kcal"></div>
+                <span class="mono text-[9px] text-zinc-500 truncate">${d.dk.slice(8)}</span>
+              </div>`;
+            }).join('')}
+          </div>`;
+
+        // Check-in History (newest first)
+        document.getElementById('wtHistoryCount').textContent = `${log.length} ${log.length === 1 ? 'entry' : 'entries'}`;
+        const histEl = document.getElementById('wtHistoryList');
+        if (!log.length) {
+          histEl.innerHTML = `<div class="py-5 text-center mono text-xs text-zinc-500">No weigh-ins logged yet</div>`;
+        } else {
+          const rev = [...log].reverse();
+          histEl.innerHTML = rev.map((e, idx) => {
+            const prev = rev[idx + 1];
+            const diff = prev ? (Number(e.value) - Number(prev.value)) : null;
+            const diffTxt = diff == null ? '—' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}`;
+            return `<div class="py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[13px] font-medium text-white">${wtShortDate(e.date)}</div>
+                <div class="mono text-[10px] text-zinc-500">${e.date}</div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="mono text-[10px] ${diff == null ? 'text-zinc-600' : (diff <= 0 ? 'text-zinc-300' : 'text-zinc-400')}">${diffTxt}</span>
+                <span class="mono text-[14px] text-white w-16 text-right">${Number(e.value).toFixed(1)} <span class="text-[10px] text-zinc-500">${unit}</span></span>
+                <button type="button" data-wt-del="${escapeHtml(e.id || e.date)}" class="w-6 h-6 rounded-full bg-white/[0.06] hover:bg-red-500/40 text-zinc-400 hover:text-white text-xs transition">&times;</button>
+              </div>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      // Hook Weight Tracker events
+      document.getElementById('wtRangeTabs').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wt-range]');
+        if (!b) return;
+        wtRange = b.dataset.wtRange;
+        document.querySelectorAll('.wt-range-btn').forEach((x) => {
+          const on = x.dataset.wtRange === wtRange;
+          x.className = 'wt-range-btn px-2 py-1 rounded-md mono text-[10px] transition ' + (on ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white');
+        });
+        renderWeightPage();
+      });
+
+      document.getElementById('wtMainChart').addEventListener('click', (e) => {
+        const pt = e.target.closest('[data-wt-date]');
+        if (!pt) return;
+        wtSelectedDate = pt.dataset.wtDate;
+        renderWeightPage();
+      });
+
+      document.getElementById('wtPageLogForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = Number(document.getElementById('wtPageInput').value);
+        const dk = document.getElementById('wtPageDate').value || dateOffsetKey(currentDayOffset);
+        if (!v || v < 20 || v > 700) { showToast('Enter a valid weight'); return; }
+        if (!Array.isArray(state.weightLog)) state.weightLog = [];
+        const existing = state.weightLog.find((x) => x.date === dk);
+        if (existing) existing.value = v;
+        else state.weightLog.push({ id: 'w-' + Date.now(), date: dk, value: v });
+        if (dk === dateOffsetKey(0) && state.profile) {
+          if (state.profile.unit === 'metric') state.profile.weightKg = v;
+          else state.profile.weightLb = v;
+        }
+        wtSelectedDate = dk;
+        saveState();
+        document.getElementById('wtPageInput').value = '';
+        renderWeightCard();
+        showToast(`Logged ${v.toFixed(1)} ${state.profile?.unit === 'metric' ? 'kg' : 'lb'}`);
+      });
+
+      document.getElementById('wtGoalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = Number(document.getElementById('wtGoalInput').value);
+        if (!v || v < 20 || v > 700) { showToast('Enter a valid goal weight'); return; }
+        state.weightGoal = Math.round(v * 10) / 10;
+        saveState();
+        renderWeightPage();
+        showToast(`Goal set to ${state.weightGoal.toFixed(1)} ${state.profile?.unit === 'metric' ? 'kg' : 'lb'}`);
+      });
+
+      document.getElementById('wtGoalClearBtn').addEventListener('click', () => {
+        state.weightGoal = null;
+        document.getElementById('wtGoalInput').value = '';
+        saveState();
+        renderWeightPage();
+        showToast('Goal weight cleared');
+      });
+
+      document.getElementById('wtHistoryList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wt-del]');
+        if (!b) return;
+        const key = b.dataset.wtDel;
+        const arr = state.weightLog || [];
+        const idx = arr.findIndex((x) => String(x.id || x.date) === key);
+        if (idx === -1) return;
+        const removed = arr.splice(idx, 1)[0];
+        saveState();
+        renderWeightCard();
+        showToast('Check-in removed', () => {
+          if (!Array.isArray(state.weightLog)) state.weightLog = [];
+          state.weightLog.push(removed);
+          saveState();
+          renderWeightCard();
+        });
+      });
+
       // Backup / Import / Clear Sample Data
       document.getElementById('menuDataBtn').addEventListener('click', () => {
         closeMore();
@@ -2339,6 +2945,7 @@
             customFoods: state.customFoods,
             favoriteFoods: state.favoriteFoods,
             weightLog: state.weightLog,
+            weightGoal: state.weightGoal ?? null,
             days: state.days
           }
         };
