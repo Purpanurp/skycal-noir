@@ -1,7 +1,7 @@
 {
-  "name": "SkyCal Noir",
-  "short_name": "SkyCal",
-  "description": "Monochrome obsidian calorie & macro tracker.",
+  "name": "Morsel",
+  "short_name": "Morsel",
+  "description": "Monochrome obsidian calorie, macro & weight tracker.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
