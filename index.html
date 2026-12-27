@@ -1475,7 +1475,8 @@
         { upc: '852933007015', name: 'Quest Cookies & Cream Bar', brand: 'Quest', serving: '60g bar', kcal: 190, protein: 21, carbs: 22, fat: 8, fiber: 13 },
         { upc: '070470003009', name: "Siggi's Vanilla Skyr", brand: "Siggi's", serving: '150g cup', kcal: 120, protein: 15, carbs: 12, fat: 0, fiber: 0 },
         { upc: '024100122615', name: 'Premier Protein Chocolate', brand: 'Premier', serving: '325ml shake', kcal: 160, protein: 30, carbs: 5, fat: 3, fiber: 1 },
-        { upc: '084114111857', name: 'Sabra Classic Hummus', brand: 'Sabra', serving: '28g (2 tbsp)', kcal: 70, protein: 2, carbs: 4, fat: 5, fiber: 1 }
+        { upc: '084114111857', name: 'Sabra Classic Hummus', brand: 'Sabra', serving: '28g (2 tbsp)', kcal: 70, protein: 2, carbs: 4, fat: 5, fiber: 1 },
+        { upc: '0070847898320', name: 'Monster Energy Juice Viking Berry', brand: 'Monster', serving: '473ml can', kcal: 200, protein: 0, carbs: 52, fat: 0, fiber: 0 }
       ];
 
       const FOOD_LIBRARY = [
@@ -1921,6 +1922,7 @@
         { cat: 'Meals', name: 'Red Bull (Original)', serving: '250ml can', kcal: 110, protein: 1, carbs: 28, fat: 0, fiber: 0 },
         { cat: 'Meals', name: 'Red Bull Sugarfree', serving: '250ml can', kcal: 10, protein: 0, carbs: 3, fat: 0, fiber: 0 },
         { cat: 'Meals', name: 'Monster Zero Ultra', serving: '473ml can', kcal: 10, protein: 0, carbs: 6, fat: 0, fiber: 0 },
+        { cat: 'Meals', name: 'Monster Energy Juice Viking Berry', serving: '473ml can', kcal: 200, protein: 0, carbs: 52, fat: 0, fiber: 0 },
         { cat: 'Meals', name: 'Celsius Energy Drink', serving: '355ml can', kcal: 10, protein: 0, carbs: 2, fat: 0, fiber: 0 },
         { cat: 'Meals', name: 'Coconut Water', serving: '240ml', kcal: 46, protein: 1.7, carbs: 9, fat: 0.5, fiber: 2.6 },
         { cat: 'Meals', name: 'Kombucha', serving: '240ml', kcal: 35, protein: 0, carbs: 8, fat: 0, fiber: 0 },
@@ -3789,6 +3791,48 @@
         return out;
       }
 
+      const SEARCH_FILLER_WORDS = new Set(['energy', 'drink', 'drinks', 'juice', 'flavored', 'flavor', 'original', 'the', 'can', 'bottle', 'pack', 'oz', 'fl', 'ml', 'size', 'style']);
+
+      function buildFallbackQueries(q) {
+        const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const candidates = [];
+        const stripped = tokens.filter((t) => !SEARCH_FILLER_WORDS.has(t));
+        if (stripped.length && stripped.length < tokens.length) {
+          candidates.push(stripped.join(' '));
+        }
+        // Also try dropping the leading word (often brand name omitted from OFF product titles)
+        if (stripped.length >= 3) candidates.push(stripped.slice(1).join(' '));
+        else if (tokens.length >= 3) candidates.push(tokens.slice(1).join(' '));
+        return [...new Set(candidates.filter((c) => c.length >= 3 && c !== q.toLowerCase()))];
+      }
+
+      async function runParallelDbQuery(q) {
+        const [usdaRes, offWorldRes] = await Promise.allSettled([
+          fetchUSDASearch(q, { pageSize: 14 }),
+          fetchOFFSearchHost('world.openfoodfacts.org', q, 'OpenFoodFacts')
+        ]);
+        const usdaItems = usdaRes.status === 'fulfilled'
+          ? usdaRes.value.map(parseUSDA).filter(Boolean).slice(0, 12)
+          : [];
+        let offItems = offWorldRes.status === 'fulfilled' ? offWorldRes.value : [];
+        if (offItems.length < 4) {
+          try {
+            const usMirror = await fetchOFFSearchHost('us.openfoodfacts.org', q, 'OFF·US');
+            offItems = [...offItems, ...usMirror];
+          } catch {}
+        }
+        const merged = [];
+        const maxLen = Math.max(usdaItems.length, offItems.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (i < usdaItems.length) merged.push(usdaItems[i]);
+          if (i < offItems.length) merged.push(offItems[i]);
+        }
+        return {
+          items: dedupeOnlineResults(merged),
+          bothFailed: usdaRes.status === 'rejected' && offWorldRes.status === 'rejected'
+        };
+      }
+
       async function searchOFF(query) {
         const q = query.trim();
         if (!q) { globalResults = []; globalStatus = 'idle'; renderFoodLibrary(''); return; }
@@ -3804,40 +3848,27 @@
         globalStatus = 'loading';
         renderFoodLibrary(q);
 
-        const [usdaRes, offWorldRes] = await Promise.allSettled([
-          fetchUSDASearch(q, { pageSize: 14 }),
-          fetchOFFSearchHost('world.openfoodfacts.org', q, 'OpenFoodFacts')
-        ]);
+        let res = await runParallelDbQuery(q);
         if (seq !== activeSearchSeq) return;
 
-        let usdaItems = usdaRes.status === 'fulfilled'
-          ? usdaRes.value.map(parseUSDA).filter(Boolean).slice(0, 12)
-          : [];
-        let offItems = offWorldRes.status === 'fulfilled' ? offWorldRes.value : [];
-
-        // If world Open Food Facts returned few/no hits, also query US regional mirror
-        if (offItems.length < 4) {
-          try {
-            const usMirror = await fetchOFFSearchHost('us.openfoodfacts.org', q, 'OFF·US');
+        // If full phrase returned no results (e.g. "monster energy viking berry"), retry with simplified keywords
+        if (res.items.length === 0) {
+          for (const alt of buildFallbackQueries(q)) {
+            const altRes = await runParallelDbQuery(alt);
             if (seq !== activeSearchSeq) return;
-            offItems = [...offItems, ...usMirror];
-          } catch {}
+            if (altRes.items.length > 0) {
+              res = altRes;
+              break;
+            }
+          }
         }
 
-        // Interleave USDA (verified whole + branded) and Open Food Facts (global/US packaged)
-        const merged = [];
-        const maxLen = Math.max(usdaItems.length, offItems.length);
-        for (let i = 0; i < maxLen; i++) {
-          if (i < usdaItems.length) merged.push(usdaItems[i]);
-          if (i < offItems.length) merged.push(offItems[i]);
-        }
-
-        const deduped = dedupeOnlineResults(merged).slice(0, 26).map((x, i) => ({ ...x, _key: `db-${i}` }));
+        const deduped = res.items.slice(0, 26).map((x, i) => ({ ...x, _key: `db-${i}` }));
         if (deduped.length) {
           writeFoodCache(cKey, deduped);
           globalResults = deduped;
           globalStatus = 'done';
-        } else if (usdaRes.status === 'rejected' && offWorldRes.status === 'rejected') {
+        } else if (res.bothFailed) {
           globalResults = [];
           globalStatus = 'error';
         } else {
@@ -3932,16 +3963,21 @@
           }
         }
 
+        const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
         const localMatches = localAll.filter((f) => {
           const catOk = activeCategory === 'All' || (activeCategory === 'Favorites' ? favSet.has(f.name) : f.cat === activeCategory);
-          const qOk = !q || f.name.toLowerCase().includes(q) || (f.cat && f.cat.toLowerCase().includes(q)) || (f.serving && f.serving.toLowerCase().includes(q));
-          return catOk && qOk;
+          if (!catOk) return false;
+          if (!qTokens.length) return true;
+          const hay = `${f.name || ''} ${f.cat || ''} ${f.serving || ''}`.toLowerCase();
+          return qTokens.every((t) => hay.includes(t));
         });
         const liveMatches = (q.length >= 2 && activeCategory === 'All') ? globalResults : [];
         const combined = [...localMatches, ...liveMatches];
 
         if (globalStatus === 'loading' && q.length >= 2 && activeCategory === 'All') {
-          cnt.textContent = `${localMatches.length} found • searching more...`;
+          cnt.textContent = `${localMatches.length} found • searching online...`;
+        } else if (globalStatus === 'error' && q.length >= 2 && activeCategory === 'All') {
+          cnt.textContent = `${localMatches.length} local • online unavailable`;
         } else {
           cnt.textContent = q || activeCategory !== 'All'
             ? `${combined.length} ${combined.length === 1 ? 'result' : 'results'}`
@@ -3950,7 +3986,9 @@
 
         if (combined.length === 0) {
           if (globalStatus === 'loading' && q.length >= 2) {
-            list.innerHTML = `<div class="py-7 text-center mono text-xs text-zinc-400">Searching...</div>`;
+            list.innerHTML = `<div class="py-7 text-center mono text-xs text-zinc-400">Searching USDA &amp; Open Food Facts...</div>`;
+          } else if (globalStatus === 'error' && q.length >= 2) {
+            list.innerHTML = `<div class="py-6 text-center mono text-xs text-zinc-400">Online databases unavailable right now — try shorter keywords or Scan</div>`;
           } else {
             list.innerHTML = `<div class="py-6 text-center mono text-xs text-zinc-500">No matches found — tap + Custom Food above</div>`;
           }
@@ -4316,7 +4354,8 @@
       document.getElementById('lookupBarcodeBtn').addEventListener('click', async () => {
         const code = document.getElementById('manualBarcodeInput').value.replace(/\D/g, '');
         if (!code) { showToast('Enter a barcode'); return; }
-        const local = BARCODE_DB.find((x) => x.upc === code);
+        const stripZ = (s) => String(s || '').replace(/^0+/, '');
+        const local = BARCODE_DB.find((x) => x.upc === code || (stripZ(x.upc) && stripZ(x.upc) === stripZ(code)));
         if (local) { showScanned(local); return; }
         const btn = document.getElementById('lookupBarcodeBtn'); btn.textContent = '...'; btn.disabled = true;
         const live = await lookupOFFBarcode(code);
