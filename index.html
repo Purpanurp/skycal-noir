@@ -1035,30 +1035,56 @@
     <div class="sheet-panel">
       <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-3"></div>
       <div class="flex items-center justify-between mb-3">
-        <div>
-          <h2 id="editItemTitle" class="text-[17px] font-medium text-white">Edit Entry</h2>
-          <p class="mono text-[11px] text-zinc-500">Adjust portions, macros, or meal slot</p>
+        <div class="min-w-0 pr-2">
+          <h2 id="editItemTitle" class="text-[17px] font-medium text-white truncate">Edit Entry</h2>
+          <p id="editItemBaseLabel" class="mono text-[11px] text-zinc-500 truncate">Change serving to auto-scale macros</p>
         </div>
-        <button data-close="editItemModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+        <button data-close="editItemModal" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
       </div>
-      <form id="editItemForm" class="space-y-2.5">
-        <div class="grid grid-cols-3 gap-2">
-          <input id="editItemName" type="text" required placeholder="Food name" class="col-span-2 px-3 py-2 rounded-lg bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40" />
-          <input id="editItemServing" type="text" placeholder="Serving" class="px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40" />
+      <form id="editItemForm" novalidate class="space-y-3">
+        <div>
+          <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1" for="editItemName">Food Name</label>
+          <input id="editItemName" type="text" required placeholder="Food name" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40" />
         </div>
-        <div class="grid grid-cols-5 gap-1.5">
-          <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">kcal</label><input id="editItemKcal" type="number" min="0" required class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
-          <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Pro</label><input id="editItemPro" type="number" min="0" class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
-          <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Carb</label><input id="editItemCarb" type="number" min="0" class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
-          <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Fat</label><input id="editItemFat" type="number" min="0" class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
-          <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Fib</label><input id="editItemFib" type="number" min="0" class="w-full px-2 py-1.5 rounded bg-zinc-950 border border-white/15 mono text-xs text-white outline-none" /></div>
+
+        <!-- Measurement Type + Typed Amount (auto-scales macros) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1" for="editServUnitSelect">Measurement</label>
+            <select id="editServUnitSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40"></select>
+          </div>
+          <div>
+            <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1" for="editServAmountInput">Serving</label>
+            <input id="editServAmountInput" type="number" inputmode="decimal" step="1" min="0.01" placeholder="1" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" />
+          </div>
         </div>
-        <select id="editItemSlot" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-white/15 text-xs text-white outline-none">
-          <option value="breakfast">Breakfast</option>
-          <option value="lunch">Lunch</option>
-          <option value="dinner">Dinner</option>
-          <option value="snacks">Snacks</option>
-        </select>
+        <input id="editItemServing" type="hidden" />
+
+        <!-- Auto-scaled / manually editable macros -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="mono text-[10px] uppercase tracking-widest text-zinc-500">Macros (auto-scaled)</span>
+            <span id="editServPreviewTag" class="mono text-[10px] text-zinc-400"></span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">kcal</label><input id="editItemKcal" type="number" inputmode="decimal" min="0" required class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" /></div>
+            <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Pro</label><input id="editItemPro" type="number" inputmode="decimal" min="0" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" /></div>
+            <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Carb</label><input id="editItemCarb" type="number" inputmode="decimal" min="0" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" /></div>
+            <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Fat</label><input id="editItemFat" type="number" inputmode="decimal" min="0" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" /></div>
+            <div><label class="block mono text-[10px] text-zinc-500 mb-0.5">Fib</label><input id="editItemFib" type="number" inputmode="decimal" min="0" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none focus:border-white/40" /></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1" for="editItemSlot">Meal</label>
+          <select id="editItemSlot" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white outline-none focus:border-white/40">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snacks">Snacks</option>
+          </select>
+        </div>
+
         <div class="flex gap-2 pt-1">
           <button id="editItemDeleteBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-red-500/30 border border-white/12 mono text-xs text-red-300 transition">Delete</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-white text-black mono text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 transition">Save Changes</button>
@@ -2053,22 +2079,80 @@
       document.getElementById('burnRunBtn').addEventListener('click', () => { ensureDay(dateOffsetKey(currentDayOffset)).burned += 300; saveState(); render(); showToast('+300 kcal burn'); });
 
       let editingEntry = null;
+      let editBaseItem = null;
+      let editUnitOptions = [];
+
+      function getEditServingLabelAndMult() {
+        const sel = document.getElementById('editServUnitSelect');
+        const unitId = sel ? sel.value : 'serving';
+        const opt = editUnitOptions.find((o) => o.id === unitId) || editUnitOptions[0];
+        const amt = Number(document.getElementById('editServAmountInput').value);
+        const safeAmt = (Number.isFinite(amt) && amt > 0) ? amt : 0;
+        const mult = opt ? opt.toMult(safeAmt) : 1;
+        const lbl = !opt || opt.id === 'serving'
+          ? `${fmtNum(safeAmt)} ${safeAmt === 1 ? 'serving' : 'servings'}`
+          : `${fmtNum(safeAmt)} ${opt.id}`;
+        return { opt, amt: safeAmt, mult, lbl };
+      }
+
+      function applyEditServingScale() {
+        if (!editBaseItem) return;
+        const { amt, mult, lbl } = getEditServingLabelAndMult();
+        if (amt <= 0) {
+          document.getElementById('editServPreviewTag').textContent = 'Enter amount';
+          return;
+        }
+        document.getElementById('editItemServing').value = lbl;
+        document.getElementById('editServPreviewTag').textContent = lbl;
+        document.getElementById('editItemKcal').value = Math.round((Number(editBaseItem.kcal) || 0) * mult);
+        document.getElementById('editItemPro').value = Math.round((Number(editBaseItem.protein) || 0) * mult);
+        document.getElementById('editItemCarb').value = Math.round((Number(editBaseItem.carbs) || 0) * mult);
+        document.getElementById('editItemFat').value = Math.round((Number(editBaseItem.fat) || 0) * mult);
+        document.getElementById('editItemFib').value = Math.round((Number(editBaseItem.fiber) || 0) * mult);
+      }
+
       function openEditModal(slot, id) {
         const dayKey = dateOffsetKey(currentDayOffset);
         const d = ensureDay(dayKey);
         const item = (d.meals[slot] || []).find((x) => x.id === id);
         if (!item) return;
         editingEntry = { dayKey, slot, id };
-        document.getElementById('editItemName').value = item.name || '';
-        document.getElementById('editItemServing').value = item.serving || '1 serving';
-        document.getElementById('editItemKcal').value = Math.round(item.kcal || 0);
-        document.getElementById('editItemPro').value = Math.round(item.protein || 0);
-        document.getElementById('editItemCarb').value = Math.round(item.carbs || 0);
-        document.getElementById('editItemFat').value = Math.round(item.fat || 0);
-        document.getElementById('editItemFib').value = Math.round(item.fiber || 0);
+        editBaseItem = {
+          name: item.name || '',
+          serving: item.serving || '1 serving',
+          kcal: Number(item.kcal) || 0,
+          protein: Number(item.protein) || 0,
+          carbs: Number(item.carbs) || 0,
+          fat: Number(item.fat) || 0,
+          fiber: Number(item.fiber) || 0
+        };
+        editUnitOptions = inferServingOptions(editBaseItem);
+        const sel = document.getElementById('editServUnitSelect');
+        sel.innerHTML = editUnitOptions.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+        document.getElementById('editServAmountInput').value = fmtNum(editUnitOptions[0].defaultAmount);
+        document.getElementById('editItemBaseLabel').textContent = `Was: ${editBaseItem.serving} • ${Math.round(editBaseItem.kcal)} kcal`;
+        document.getElementById('editItemName').value = editBaseItem.name;
+        document.getElementById('editItemServing').value = editBaseItem.serving;
+        document.getElementById('editServPreviewTag').textContent = editBaseItem.serving;
+        document.getElementById('editItemKcal').value = Math.round(editBaseItem.kcal);
+        document.getElementById('editItemPro').value = Math.round(editBaseItem.protein);
+        document.getElementById('editItemCarb').value = Math.round(editBaseItem.carbs);
+        document.getElementById('editItemFat').value = Math.round(editBaseItem.fat);
+        document.getElementById('editItemFib').value = Math.round(editBaseItem.fiber);
         document.getElementById('editItemSlot').value = slot;
         openModal('editItemModal');
+        setTimeout(() => {
+          const inp = document.getElementById('editServAmountInput');
+          if (inp) { inp.focus(); inp.select(); }
+        }, 220);
       }
+
+      document.getElementById('editServUnitSelect').addEventListener('change', (e) => {
+        const opt = editUnitOptions.find((o) => o.id === e.target.value);
+        if (opt) document.getElementById('editServAmountInput').value = fmtNum(opt.defaultAmount);
+        applyEditServingScale();
+      });
+      document.getElementById('editServAmountInput').addEventListener('input', applyEditServingScale);
 
       document.getElementById('mealSections').addEventListener('click', (e) => {
         const qa = e.target.closest('[data-quick-add]');
