@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="SkyCal Noir" />
+  <meta name="apple-mobile-web-app-title" content="Morsel" />
   <meta name="theme-color" content="#050507" />
   <link rel="apple-touch-icon" sizes="180x180" href="https://purpanurp.github.io/skycal-noir/gojo-icon-180.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="https://purpanurp.github.io/skycal-noir/gojo-icon-180.png" />
   <link rel="manifest" href="https://purpanurp.github.io/skycal-noir/manifest.json" />
-  <title>SkyCal Noir — MONOCHROME // 2026</title>
+  <title>Morsel — MONOCHROME // 2026</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -24,7 +24,7 @@
       --status-ok: #e4e4e7;
       --art-opacity: 0.22;
       --art-blend: screen;
-      --vignette-bg: radial-gradient(circle at 50% 25%, transparent 28%, rgba(0, 0, 0, 0.72) 100%);
+      --vignette-bg: radial-gradient(ellipse 95% 82% at 50% 10%, transparent 56%, rgba(0, 0, 0, 0.48) 100%);
     }
     body.theme-midnight {
       --bg-grad: linear-gradient(180deg, #05080f 0%, #0b1220 55%, #121c30 100%);
@@ -110,11 +110,15 @@
       bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     }
     .safe-dots {
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    }
+    .safe-fan {
       bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     }
     #appPager {
       position: relative;
       z-index: 10;
+      isolation: isolate;
       display: flex;
       overflow-x: auto;
       overflow-y: visible;
@@ -147,6 +151,70 @@
     body.theme-ash .pager-dot.active { background: #18181b; }
     body.theme-ash .wt-goal-fill { background: #18181b !important; }
     body.theme-ash .wt-chart-stroke { stroke: #18181b !important; }
+
+    /* Animated Bottom Action Menu (FAB + Fan) */
+    .dock-fab-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-fab.open .dock-fab-icon {
+      transform: rotate(45deg);
+    }
+    .dock-fan {
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, 14px) scale(0.92);
+      transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-fan.open {
+      pointer-events: auto;
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+    .dock-fan-item {
+      opacity: 0;
+      transform: translateY(10px) scale(0.94);
+      transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-fan.open .dock-fan-item {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .dock-fan.open .dock-fan-item:nth-child(1) { transition-delay: 0.03s; }
+    .dock-fan.open .dock-fan-item:nth-child(2) { transition-delay: 0.07s; }
+    .dock-fan.open .dock-fan-item:nth-child(3) { transition-delay: 0.11s; }
+
+    /* Animated More (...) Popover */
+    .more-btn svg {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .more-btn.open svg {
+      transform: rotate(90deg);
+    }
+    .more-popover {
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: bottom right;
+      transform: translateY(12px) scale(0.9);
+      transition: opacity 0.18s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .more-popover.open {
+      pointer-events: auto;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .more-popover button {
+      opacity: 0;
+      transform: translateX(6px);
+      transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+    }
+    .more-popover.open button {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .more-popover.open button:nth-child(1) { transition-delay: 0.03s; }
+    .more-popover.open button:nth-child(2) { transition-delay: 0.06s; }
+    .more-popover.open button:nth-child(3) { transition-delay: 0.09s; }
+    .more-popover.open button:nth-child(4) { transition-delay: 0.12s; }
 
     body.theme-ash .text-white,
     body.theme-ash .text-zinc-100,
@@ -203,7 +271,7 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 1;
+      z-index: 0;
       background: var(--vignette-bg);
     }
 
@@ -398,14 +466,14 @@
     <section id="pageToday" class="pager-page">
       <main class="relative z-10 max-w-[444px] mx-auto px-4 safe-main space-y-3.5">
     <!-- Top Identity & Live Telemetry Header -->
-    <header class="flex items-center justify-between gap-2 px-0.5">
+    <header class="relative z-20 flex items-center justify-between gap-2 px-0.5">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-[10px] overflow-hidden border border-white/20 shadow-lg shrink-0 bg-black">
           <img id="headerAvatar" src="data:image/jpeg;base64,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" alt="SkyCal Noir" class="w-full h-full object-cover" />
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-[19px] font-medium tracking-tight text-white">SkyCal</h1>
+            <h1 class="text-[19px] font-medium tracking-tight text-white">Morsel</h1>
             <span class="mono text-[10px] px-1.5 py-0.5 border border-white/15 rounded text-zinc-400">NOIR</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5">
@@ -435,8 +503,6 @@
             <span>IN <strong id="heroIn" class="text-white font-medium">1,468</strong></span>
             <span class="text-zinc-700">//</span>
             <span>GOAL <strong id="heroGoal" class="text-zinc-200 font-medium">2,200</strong></span>
-            <span class="text-zinc-700">//</span>
-            <span>BURN <strong id="heroBurn" class="text-zinc-300 font-medium">420</strong></span>
           </div>
         </div>
 
@@ -517,38 +583,6 @@
       </div>
     </section>
 
-    <!-- Hydration & Active Burn Row -->
-    <div class="grid grid-cols-2 gap-2.5">
-      <section class="glass p-3.5 relative overflow-hidden flex flex-col justify-between min-h-[124px]">
-        <div id="waterTint" class="water-tint absolute left-0 right-0 bottom-0 bg-white/[0.06] pointer-events-none" style="height: 70%;"></div>
-        <div class="relative z-10">
-          <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">Hydration</div>
-          <div class="mt-1.5 flex items-baseline gap-1">
-            <span id="waterValue" class="mono text-[26px] font-light leading-none text-white">56</span>
-            <span id="waterGoalLabel" class="mono text-[11px] text-zinc-500">/ 80 oz</span>
-          </div>
-        </div>
-        <div class="relative z-10 flex gap-1.5 mt-3">
-          <button id="waterMinusBtn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 mono text-[11px] text-zinc-200 transition">−8</button>
-          <button id="waterPlusBtn" class="flex-1 py-1.5 rounded-lg bg-white/[0.12] hover:bg-white hover:text-black border border-white/15 mono text-[11px] font-medium text-white transition">+8 oz</button>
-        </div>
-      </section>
-
-      <section class="glass p-3.5 flex flex-col justify-between min-h-[124px]">
-        <div>
-          <div class="mono text-[10px] uppercase tracking-widest text-zinc-500">Active Burn</div>
-          <div class="mt-1.5 flex items-baseline gap-1">
-            <span id="burnValue" class="mono text-[26px] font-light leading-none text-white">420</span>
-            <span class="mono text-[11px] text-zinc-500">kcal</span>
-          </div>
-        </div>
-        <div class="flex gap-1.5 mt-3">
-          <button id="burnWalkBtn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 mono text-[11px] text-zinc-200 transition">+150</button>
-          <button id="burnRunBtn" class="flex-1 py-1.5 rounded-lg bg-white/[0.12] hover:bg-white hover:text-black border border-white/15 mono text-[11px] font-medium text-white transition">+300</button>
-        </div>
-      </section>
-    </div>
-
     <!-- Meal Layers -->
     <section class="glass p-4">
       <div class="flex items-center justify-between pb-2.5 border-b border-white/[0.09]">
@@ -596,7 +630,7 @@
     </section>
 
     <footer class="pt-1 pb-2 flex items-center justify-between px-1 mono text-[10px] uppercase tracking-widest text-zinc-600">
-      <span>skycal.noir</span>
+      <span>morsel.noir</span>
       <span>MONOCHROME // 2026</span>
     </footer>
       </main>
@@ -730,7 +764,7 @@
         </section>
 
         <footer class="pt-1 pb-2 flex items-center justify-between px-1 mono text-[10px] uppercase tracking-widest text-zinc-600">
-          <span>skycal.noir</span>
+          <span>morsel.noir</span>
           <span>WEIGHT // TRACKER</span>
         </footer>
       </div>
@@ -738,47 +772,55 @@
   </div>
 
   <!-- Swipe Page Indicator Dots (Apple Weather style) -->
-  <div id="pagerDots" class="fixed safe-dots left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/10" role="tablist" aria-label="Pages">
+  <div id="pagerDots" class="fixed safe-dots left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/10 transition-opacity duration-200" role="tablist" aria-label="Pages">
     <button type="button" data-page-dot="0" class="pager-dot active" aria-label="Today page" role="tab" aria-selected="true"></button>
     <button type="button" data-page-dot="1" class="pager-dot" aria-label="Weight Tracker page" role="tab" aria-selected="false"></button>
   </div>
 
-  <!-- Floating Smoked Glass Pill Dock (Order: Log, Scan, AI) -->
-  <nav class="fixed safe-bottom left-1/2 -translate-x-1/2 z-30 glass !rounded-full px-1.5 py-1.5 flex items-center gap-1 shadow-2xl" aria-label="Main navigation">
-    <button id="dockAddBtn" class="px-4 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 mono text-[11px] font-semibold uppercase tracking-wider active:scale-95 transition">
+  <!-- Expandable Action Menu Fan (Appears smoothly above + button) -->
+  <div id="dockActionsFan" class="dock-fan fixed safe-fan left-1/2 z-30 glass !rounded-full px-1.5 py-1.5 flex items-center gap-1.5 shadow-2xl" role="menu" aria-label="Quick actions">
+    <button id="dockAddBtn" role="menuitem" class="dock-fan-item px-4 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 mono text-[11px] font-semibold uppercase tracking-wider active:scale-95 transition">
       + Log
     </button>
-    <button id="dockScanBtn" class="px-4 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white mono text-[11px] uppercase tracking-wider active:scale-95 transition">
+    <button id="dockScanBtn" role="menuitem" class="dock-fan-item px-4 py-2.5 rounded-full bg-white/[0.1] hover:bg-white/[0.2] text-white mono text-[11px] uppercase tracking-wider active:scale-95 transition">
       Scan
     </button>
-    <button id="dockAiBtn" class="px-3.5 py-2.5 rounded-full text-zinc-200 hover:bg-white/[0.12] hover:text-white mono text-[11px] uppercase tracking-wider active:scale-95 transition flex items-center gap-1">
+    <button id="dockAiBtn" role="menuitem" class="dock-fan-item px-3.5 py-2.5 rounded-full text-zinc-200 hover:bg-white/[0.16] hover:text-white mono text-[11px] uppercase tracking-wider active:scale-95 transition flex items-center gap-1">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z"/></svg>
       AI
     </button>
-  </nav>
+  </div>
 
-  <!-- More Options Popover Menu (Bottom Right) -->
-  <div id="morePopover" class="hidden fixed safe-popover right-4 z-40 w-44 glass p-1.5 shadow-2xl space-y-0.5" role="menu" aria-label="More options">
-    <button id="menuGoalsBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white transition">
+  <!-- Centered Animated + Trigger Button -->
+  <button id="dockMenuBtn" type="button" aria-label="Open actions menu" aria-expanded="false" class="dock-fab fixed safe-bottom left-1/2 -translate-x-1/2 z-30 w-12 h-12 rounded-full bg-white text-black hover:bg-zinc-200 active:scale-95 transition shadow-2xl flex items-center justify-center">
+    <svg class="dock-fab-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <!-- More Options Popover Menu (Bottom Right, animated) -->
+  <div id="morePopover" class="more-popover fixed safe-popover right-4 z-40 w-44 glass p-1.5 shadow-2xl space-y-0.5" role="menu" aria-label="More options">
+    <button id="menuGoalsBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       Goals
     </button>
-    <button id="menuThemeBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white transition">
+    <button id="menuThemeBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       Theme
     </button>
-    <button id="menuProfileBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white transition">
+    <button id="menuProfileBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
       Profile
     </button>
-    <button id="menuDataBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white transition">
+    <button id="menuDataBtn" role="menuitem" class="w-full px-3 py-2.5 rounded-lg hover:bg-white/[0.1] flex items-center gap-2.5 text-left text-[13px] font-medium text-white">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Backup
     </button>
   </div>
 
-  <!-- More (...) Menu Button (Bottom Right) -->
-  <button id="dockOptionsBtn" aria-label="More options" title="More options" aria-expanded="false" class="fixed safe-bottom right-4 z-30 w-12 h-12 glass !rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:border-white/30 active:scale-95 transition shadow-2xl">
+  <!-- More (...) Menu Button (Bottom Right, animated) -->
+  <button id="dockOptionsBtn" aria-label="More options" title="More options" aria-expanded="false" class="more-btn fixed safe-bottom right-4 z-30 w-12 h-12 glass !rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:border-white/30 active:scale-95 transition shadow-2xl">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <circle cx="5" cy="12" r="2"/>
       <circle cx="12" cy="12" r="2"/>
@@ -1049,16 +1091,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 mb-4">
-        <div class="glass-subtle p-3">
-          <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="waterGoalSelect">Water Goal</label>
-          <select id="waterGoalSelect" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none">
-            <option value="64">64 oz</option>
-            <option value="80">80 oz</option>
-            <option value="96">96 oz</option>
-            <option value="112">112 oz</option>
-          </select>
-        </div>
+      <div class="mb-4">
         <div class="glass-subtle p-3">
           <label class="block mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5" for="atmoSelect">Atmosphere</label>
           <select id="atmoSelect" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/15 mono text-xs text-white outline-none">
@@ -2134,7 +2167,6 @@
         }
         document.getElementById('heroIn').textContent = t.kcal.toLocaleString();
         document.getElementById('heroGoal').textContent = tgt.kcal.toLocaleString();
-        document.getElementById('heroBurn').textContent = day.burned.toLocaleString();
 
         const circ = 2 * Math.PI * 42;
         const arc = document.getElementById('ringArc');
@@ -2142,9 +2174,7 @@
         arc.style.stroke = over ? '#ef4444' : '#ffffff';
         document.getElementById('ringPct').textContent = `${Math.round(pct * 100)}%`;
 
-        document.getElementById('dailyQuote').textContent = over
-          ? `"Over target by ${Math.abs(rem).toLocaleString()} kcal. Stay calm, reset tomorrow."`
-          : `"Discipline is quiet. ${rem.toLocaleString()} kcal left before midnight."`;
+        renderDailyQuote(over, rem);
 
         // Macros 2x2
         const g = state.goals;
@@ -2162,12 +2192,6 @@
         setMacro('fat', t.fat, tgt.fat);
         document.getElementById('fatTarget').textContent = `/ ${tgt.fat}g`;
         setMacro('fib', t.fiber, tgt.fiber);
-
-        // Widgets
-        document.getElementById('waterValue').textContent = day.waterOz;
-        document.getElementById('waterGoalLabel').textContent = `/ ${g.waterOz} oz`;
-        document.getElementById('waterTint').style.height = `${Math.min(100, Math.round((day.waterOz / g.waterOz) * 100))}%`;
-        document.getElementById('burnValue').textContent = day.burned.toLocaleString();
 
         // Meals
         document.getElementById('mealCountLabel').textContent = `${String(t.count).padStart(2, '0')} // TOTAL`;
@@ -2258,10 +2282,48 @@
         saveState(); render();
       });
 
-      document.getElementById('waterPlusBtn').addEventListener('click', () => { ensureDay(dateOffsetKey(currentDayOffset)).waterOz += 8; saveState(); render(); });
-      document.getElementById('waterMinusBtn').addEventListener('click', () => { const d = ensureDay(dateOffsetKey(currentDayOffset)); d.waterOz = Math.max(0, d.waterOz - 8); saveState(); render(); });
-      document.getElementById('burnWalkBtn').addEventListener('click', () => { ensureDay(dateOffsetKey(currentDayOffset)).burned += 150; saveState(); render(); showToast('+150 kcal burn'); });
-      document.getElementById('burnRunBtn').addEventListener('click', () => { ensureDay(dateOffsetKey(currentDayOffset)).burned += 300; saveState(); render(); showToast('+300 kcal burn'); });
+      const DISCIPLINE_QUOTES = [
+        { q: 'Discipline is quiet. Every small choice builds the person you become.', src: 'Morsel' },
+        { q: 'If you keep looking at how high the mountain is, you will never take the first step.', src: 'Vagabond' },
+        { q: 'There is no shortcut. Just one swing, one rep, one honest day after another.', src: 'Vagabond' },
+        { q: 'A true warrior needs no excuses — only the resolve to keep moving forward.', src: 'Vinland Saga' },
+        { q: 'Struggle, endure, contend. That alone is the sword of one who defies fate.', src: 'Berserk' },
+        { q: 'Hard work is worthless for those that don’t believe in themselves.', src: 'Naruto' },
+        { q: 'It’s not about whether you can or can’t. You just do it.', src: 'Haikyu!!' },
+        { q: 'Talent is something you make bloom. Instinct is something you polish.', src: 'Haikyu!!' },
+        { q: 'You can’t win if you stop running before the finish line.', src: 'Hajime no Ippo' },
+        { q: 'Today’s self is only the starting point for tomorrow’s strength.', src: 'Dragon Ball Z' },
+        { q: 'The strong don’t wait for motivation. They show up on the days they don’t feel like it.', src: 'Solo Leveling' },
+        { q: 'Master yourself first. Everything else follows in silence.', src: 'Mob Psycho 100' },
+        { q: 'A setback is just another round to train harder and come back sharper.', src: 'Hunter x Hunter' },
+        { q: 'Keep your heart ablaze, even when the work feels ordinary.', src: 'Demon Slayer' },
+        { q: 'Small, steady steps beat wild bursts that burn out by tomorrow.', src: 'Slam Dunk' }
+      ];
+      let quoteOffset = 0;
+      function getDayQuoteIndex() {
+        const dk = dateOffsetKey(currentDayOffset);
+        const seed = dk.split('-').reduce((a, n) => a + Number(n), 0);
+        return (seed + quoteOffset) % DISCIPLINE_QUOTES.length;
+      }
+      function renderDailyQuote(over, rem) {
+        const el = document.getElementById('dailyQuote');
+        if (!el) return;
+        el.classList.add('cursor-pointer', 'select-none');
+        el.title = 'Tap for another quote';
+        const pick = DISCIPLINE_QUOTES[getDayQuoteIndex()];
+        const statusTail = over
+          ? ` — Over by ${Math.abs(rem).toLocaleString()} kcal; reset calmly tomorrow.`
+          : '';
+        el.textContent = `"${pick.q}" — ${pick.src}${statusTail}`;
+      }
+      document.getElementById('dailyQuote').addEventListener('click', () => {
+        quoteOffset = (quoteOffset + 1) % DISCIPLINE_QUOTES.length;
+        const day = ensureDay(dateOffsetKey(currentDayOffset));
+        const t = sumDay(day);
+        const tgt = macroTargets();
+        const rem = tgt.kcal - t.kcal;
+        renderDailyQuote(rem < 0, rem);
+      });
 
       let editingEntry = null;
       let editBaseItem = null;
@@ -2935,7 +2997,7 @@
 
       document.getElementById('exportBackupBtn').addEventListener('click', () => {
         const exportObj = {
-          app: 'SkyCal Noir',
+          app: 'Morsel',
           exportedAt: new Date().toISOString(),
           version: 1,
           state: {
@@ -2953,7 +3015,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `skycal-noir-backup-${dateOffsetKey(0)}.json`;
+        a.download = `morsel-backup-${dateOffsetKey(0)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -3184,19 +3246,51 @@
       const openGoals = () => { syncMacroUI(); openModal('macrosModal'); };
       const openThemes = () => { applyVisuals(); openModal('themesModal'); };
 
-      document.getElementById('dockAddBtn').addEventListener('click', openAdd);
-      document.getElementById('dockScanBtn').addEventListener('click', openScan);
+      const dockMenuBtn = document.getElementById('dockMenuBtn');
+      const dockFan = document.getElementById('dockActionsFan');
+      const pagerDotsEl = document.getElementById('pagerDots');
       const morePop = document.getElementById('morePopover');
       const moreBtn = document.getElementById('dockOptionsBtn');
-      const closeMore = () => { morePop.classList.add('hidden'); moreBtn.setAttribute('aria-expanded', 'false'); };
+
+      const closeDockFan = () => {
+        if (!dockFan) return;
+        dockFan.classList.remove('open');
+        dockMenuBtn.classList.remove('open');
+        dockMenuBtn.setAttribute('aria-expanded', 'false');
+        if (pagerDotsEl) pagerDotsEl.style.opacity = '1';
+      };
+      const closeMore = () => {
+        morePop.classList.remove('open');
+        moreBtn.classList.remove('open');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      };
+
+      dockMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeMore();
+        const isOpen = dockFan.classList.toggle('open');
+        dockMenuBtn.classList.toggle('open', isOpen);
+        dockMenuBtn.setAttribute('aria-expanded', String(isOpen));
+        if (pagerDotsEl) pagerDotsEl.style.opacity = isOpen ? '0' : '1';
+      });
+
+      document.getElementById('dockAddBtn').addEventListener('click', () => { closeDockFan(); openAdd(); });
+      document.getElementById('dockScanBtn').addEventListener('click', () => { closeDockFan(); openScan(); });
+      document.getElementById('dockAiBtn').addEventListener('click', closeDockFan);
+
       moreBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isHidden = morePop.classList.toggle('hidden');
-        moreBtn.setAttribute('aria-expanded', String(!isHidden));
+        closeDockFan();
+        const isOpen = morePop.classList.toggle('open');
+        moreBtn.classList.toggle('open', isOpen);
+        moreBtn.setAttribute('aria-expanded', String(isOpen));
       });
       document.addEventListener('click', (e) => {
-        if (!morePop.classList.contains('hidden') && !morePop.contains(e.target) && !moreBtn.contains(e.target)) {
+        if (morePop.classList.contains('open') && !morePop.contains(e.target) && !moreBtn.contains(e.target)) {
           closeMore();
+        }
+        if (dockFan && dockFan.classList.contains('open') && !dockFan.contains(e.target) && !dockMenuBtn.contains(e.target)) {
+          closeDockFan();
         }
       });
       document.getElementById('menuGoalsBtn').addEventListener('click', () => { closeMore(); openGoals(); });
@@ -4350,7 +4444,6 @@
         document.getElementById('proPctSlider').value = g.proteinPct;
         document.getElementById('carbPctSlider').value = g.carbsPct;
         document.getElementById('fatPctSlider').value = g.fatPct;
-        document.getElementById('waterGoalSelect').value = String(g.waterOz);
         document.getElementById('atmoSelect').value = g.atmo || 'both';
         updateCalcUI();
         updateMacroReadouts();
@@ -4453,7 +4546,6 @@
         state.goals.proteinPct = Number(document.getElementById('proPctSlider').value);
         state.goals.carbsPct = Number(document.getElementById('carbPctSlider').value);
         state.goals.fatPct = Number(document.getElementById('fatPctSlider').value);
-        state.goals.waterOz = Number(document.getElementById('waterGoalSelect').value);
         state.goals.atmo = document.getElementById('atmoSelect').value;
         saveState(); render(); closeModal('macrosModal'); showToast('Goals & profile saved');
       });
