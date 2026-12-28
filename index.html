@@ -878,7 +878,10 @@
             <div id="scannedName" class="text-[15px] font-medium text-white mt-0.5">—</div>
             <div id="scannedMeta" class="mono text-[11px] text-zinc-400 mt-0.5">—</div>
           </div>
-          <div id="scannedKcal" class="mono text-[18px] text-white">0 kcal</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="scannedKcal" class="mono text-[18px] text-white">0 kcal</div>
+            <button id="scannedFavBtn" type="button" title="Toggle favorite" aria-label="Toggle favorite" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-500 hover:text-white flex items-center justify-center text-sm transition">☆</button>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 mt-3">
           <div>
@@ -931,13 +934,14 @@
 
       <!-- Unified Search Bar -->
       <div class="relative mb-2.5">
-        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="foodSearchInput" type="text" placeholder="Search any food or brand..." class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 text-[13px] text-white placeholder-zinc-500 outline-none focus:border-white/40" />
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="foodSearchInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search any food or brand..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 text-[13px] text-white placeholder-zinc-500 outline-none focus:border-white/40" />
+        <button id="foodSearchClearBtn" type="button" aria-label="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/[0.08] hover:bg-white/[0.18] text-zinc-400 hover:text-white items-center justify-center text-xs transition">&times;</button>
       </div>
 
-      <!-- Recent / Frequent Foods (shown when search is empty) -->
+      <!-- Meal-Aware Recommendations / Recent Foods (shown when search is empty) -->
       <div id="recentFoodsWrap" class="hidden mb-2">
-        <div class="mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5">Recent &amp; Frequent</div>
+        <div id="recentFoodsLabel" class="mono text-[10px] uppercase tracking-widest text-zinc-500 mb-1.5">Recent &amp; Frequent</div>
         <div id="recentFoodsRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
@@ -1208,7 +1212,10 @@
           <h2 id="servingTitle" class="text-[17px] font-medium text-white truncate">Select Serving</h2>
           <p id="servingBaseLabel" class="mono text-[11px] text-zinc-500 mt-0.5">Base: 1 serving</p>
         </div>
-        <button data-close="servingModal" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="servingFavBtn" type="button" title="Toggle favorite" aria-label="Toggle favorite" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-500 hover:text-white flex items-center justify-center text-sm transition">☆</button>
+          <button data-close="servingModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+        </div>
       </div>
 
       <form id="servingForm" novalidate class="space-y-3">
@@ -1265,7 +1272,10 @@
           <h2 id="editItemTitle" class="text-[17px] font-medium text-white truncate">Edit Entry</h2>
           <p id="editItemBaseLabel" class="mono text-[11px] text-zinc-500 truncate">Change serving to auto-scale macros</p>
         </div>
-        <button data-close="editItemModal" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="editItemFavBtn" type="button" title="Toggle favorite" aria-label="Toggle favorite" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-500 hover:text-white flex items-center justify-center text-sm transition">☆</button>
+          <button data-close="editItemModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-200">&times;</button>
+        </div>
       </div>
       <form id="editItemForm" novalidate class="space-y-3">
         <div>
@@ -2005,6 +2015,7 @@
           heroMode: 'remaining',
           customFoods: [],
           favoriteFoods: ['Rolled Oats & Blueberries', 'Grilled Chicken Breast'],
+          favoriteFoodItems: {},
           weightLog: [
             { id: 'w-seed-6', date: d6, value: 171.8 },
             { id: 'w-seed-5', date: d5, value: 171.4 },
@@ -2053,6 +2064,7 @@
           if (!parsed || !parsed.goals || !parsed.days) return createDefaultState();
           if (!Array.isArray(parsed.customFoods)) parsed.customFoods = [];
           if (!Array.isArray(parsed.favoriteFoods)) parsed.favoriteFoods = [];
+          if (!parsed.favoriteFoodItems || typeof parsed.favoriteFoodItems !== 'object') parsed.favoriteFoodItems = {};
           if (!Array.isArray(parsed.weightLog)) parsed.weightLog = [];
           return parsed;
         } catch {
@@ -2073,14 +2085,89 @@
       let scannedServings = 1;
       let cameraStream = null;
       let barcodeScanTimer = null;
+      let loggedStatsVersion = 0;
+      let showAllLocalFoods = false;
 
       function saveState() {
+        loggedStatsVersion++;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           return true;
         } catch {
           return false;
         }
+      }
+
+      const normFoodKey = (name) => String(name || '').trim().toLowerCase();
+      function getFavoriteSet() {
+        if (!Array.isArray(state.favoriteFoods)) state.favoriteFoods = [];
+        return new Set(state.favoriteFoods.map(normFoodKey).filter(Boolean));
+      }
+      function isFavoriteName(name) {
+        const k = normFoodKey(name);
+        return !!k && getFavoriteSet().has(k);
+      }
+      function syncFavBtn(el, isFav, sizeCls = 'w-8 h-8 text-sm') {
+        if (!el) return;
+        el.textContent = isFav ? '★' : '☆';
+        el.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+        el.className = `${sizeCls} rounded-full flex items-center justify-center transition ${isFav ? 'text-white bg-white/15' : 'text-zinc-500 hover:text-zinc-200 bg-white/[0.06] hover:bg-white/[0.14]'}`;
+      }
+      function snapshotFoodItem(item) {
+        return {
+          name: String(item.name || '').trim(),
+          serving: item.serving || '1 serving',
+          kcal: Math.round(Number(item.kcal) || 0),
+          protein: Math.round((Number(item.protein) || 0) * 10) / 10,
+          carbs: Math.round((Number(item.carbs) || 0) * 10) / 10,
+          fat: Math.round((Number(item.fat) || 0) * 10) / 10,
+          fiber: Math.round((Number(item.fiber) || 0) * 10) / 10,
+          ...(item.upc ? { upc: String(item.upc) } : {}),
+          ...(item.cat ? { cat: item.cat } : {})
+        };
+      }
+      function toggleFavorite(item, opts = {}) {
+        const nm = String((typeof item === 'string' ? item : (item && item.name)) || '').trim();
+        const nk = normFoodKey(nm);
+        if (!nk) return false;
+        if (!Array.isArray(state.favoriteFoods)) state.favoriteFoods = [];
+        if (!state.favoriteFoodItems || typeof state.favoriteFoodItems !== 'object') state.favoriteFoodItems = {};
+        const idx = state.favoriteFoods.findIndex((x) => normFoodKey(x) === nk);
+        let nowFav = false;
+        if (idx >= 0) {
+          state.favoriteFoods.splice(idx, 1);
+          delete state.favoriteFoodItems[nk];
+          if (!opts.silent) showToast('Removed from Favorites');
+        } else {
+          state.favoriteFoods.unshift(nm);
+          if (item && typeof item === 'object') {
+            state.favoriteFoodItems[nk] = snapshotFoodItem(item);
+          }
+          nowFav = true;
+          if (!opts.silent) showToast('Added to Favorites');
+        }
+        saveState();
+        // Keep open modal favorite buttons & diary rows in sync
+        if (typeof pendingServFood !== 'undefined' && pendingServFood) {
+          syncFavBtn(document.getElementById('servingFavBtn'), isFavoriteName(pendingServFood.name));
+        }
+        if (typeof editBaseItem !== 'undefined' && editBaseItem) {
+          const curName = (document.getElementById('editItemName') && document.getElementById('editItemName').value.trim()) || editBaseItem.name;
+          syncFavBtn(document.getElementById('editItemFavBtn'), isFavoriteName(curName));
+        }
+        if (scannedProduct) {
+          syncFavBtn(document.getElementById('scannedFavBtn'), isFavoriteName(scannedProduct.name));
+        }
+        render();
+        const addModal = document.getElementById('addFoodModal');
+        if (addModal && addModal.classList.contains('open')) {
+          renderFoodLibrary(document.getElementById('foodSearchInput').value);
+        }
+        const aiCard = document.getElementById('aiResultsCard');
+        if (aiCard && !aiCard.classList.contains('hidden') && typeof renderAiResults === 'function') {
+          renderAiResults(document.getElementById('aiResultSource').textContent);
+        }
+        return nowFav;
       }
       function ensureDay(key) {
         if (!state.days[key]) {
@@ -2212,6 +2299,7 @@
           { key: 'snacks', title: 'Snacks' }
         ];
         const yestDay = state.days[dateOffsetKey(currentDayOffset - 1)];
+        const favSet = getFavoriteSet();
         document.getElementById('mealSections').innerHTML = slots.map((s) => {
           const items = day.meals[s.key] || [];
           const yestItems = (yestDay && yestDay.meals && yestDay.meals[s.key]) || [];
@@ -2230,18 +2318,21 @@
               </div>
               ${items.length === 0 ? `<div class="mono text-[10px] text-zinc-600 mt-1.5">—</div>` : `
                 <ul class="mt-2 space-y-1.5">
-                  ${items.map((x) => `
+                  ${items.map((x, idx) => {
+                    const isFav = favSet.has(normFoodKey(x.name));
+                    return `
                     <li class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white/[0.035] hover:bg-white/[0.07] transition">
-                      <button type="button" data-edit-slot="${s.key}" data-edit-id="${x.id}" class="flex-1 min-w-0 text-left">
+                      <button type="button" data-edit-slot="${s.key}" data-edit-id="${escapeHtml(String(x.id ?? ''))}" class="flex-1 min-w-0 text-left">
                         <div class="text-[13px] font-medium text-zinc-100 truncate">${escapeHtml(x.name)}</div>
                         <div class="mono text-[10px] text-zinc-500">${escapeHtml(x.time || '—')} &bull; P ${Math.round(x.protein)}g &bull; C ${Math.round(x.carbs)}g &bull; F ${Math.round(x.fat)}g</div>
                       </button>
-                      <div class="flex items-center gap-2 shrink-0">
-                        <span class="mono text-[13px] text-zinc-200">${Math.round(x.kcal)}</span>
-                        <button data-del-slot="${s.key}" data-del-id="${x.id}" aria-label="Remove" class="mono text-xs text-zinc-600 hover:text-white px-1">&times;</button>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <span class="mono text-[13px] text-zinc-200 mr-0.5">${Math.round(x.kcal)}</span>
+                        <button type="button" data-fav-slot="${s.key}" data-fav-id="${escapeHtml(String(x.id ?? ''))}" data-fav-idx="${idx}" title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" aria-label="Toggle favorite" aria-pressed="${isFav ? 'true' : 'false'}" class="w-8 h-8 rounded-full flex items-center justify-center active:scale-90 ${isFav ? 'text-white bg-white/15' : 'text-zinc-400 hover:text-white bg-white/[0.06]'} text-sm leading-none transition">${isFav ? '★' : '☆'}</button>
+                        <button data-del-slot="${s.key}" data-del-id="${escapeHtml(String(x.id ?? ''))}" aria-label="Remove" class="mono text-xs text-zinc-500 hover:text-white px-1">&times;</button>
                       </div>
-                    </li>
-                  `).join('')}
+                    </li>`;
+                  }).join('')}
                 </ul>
               `}
             </div>
@@ -2397,12 +2488,30 @@
         document.getElementById('editItemFat').value = Math.round(editBaseItem.fat);
         document.getElementById('editItemFib').value = Math.round(editBaseItem.fiber);
         document.getElementById('editItemSlot').value = slot;
+        syncFavBtn(document.getElementById('editItemFavBtn'), isFavoriteName(editBaseItem.name));
         openModal('editItemModal');
         setTimeout(() => {
           const inp = document.getElementById('editServAmountInput');
           if (inp) { inp.focus(); inp.select(); }
         }, 220);
       }
+
+      document.getElementById('editItemFavBtn').addEventListener('click', () => {
+        if (!editBaseItem) return;
+        const curItem = {
+          name: document.getElementById('editItemName').value.trim() || editBaseItem.name,
+          serving: document.getElementById('editItemServing').value.trim() || editBaseItem.serving || '1 serving',
+          kcal: Number(document.getElementById('editItemKcal').value) || editBaseItem.kcal || 0,
+          protein: Number(document.getElementById('editItemPro').value) || 0,
+          carbs: Number(document.getElementById('editItemCarb').value) || 0,
+          fat: Number(document.getElementById('editItemFat').value) || 0,
+          fiber: Number(document.getElementById('editItemFib').value) || 0
+        };
+        toggleFavorite(curItem);
+      });
+      document.getElementById('editItemName').addEventListener('input', (e) => {
+        syncFavBtn(document.getElementById('editItemFavBtn'), isFavoriteName(e.target.value));
+      });
 
       document.getElementById('editServUnitSelect').addEventListener('change', (e) => {
         const opt = editUnitOptions.find((o) => o.id === e.target.value);
@@ -2426,6 +2535,18 @@
           });
           saveState(); render();
           showToast(`Copied ${list.length} ${list.length === 1 ? 'item' : 'items'} from yesterday`);
+          return;
+        }
+        const favBtn = e.target.closest('[data-fav-slot]');
+        if (favBtn) {
+          e.stopPropagation();
+          const dayKey = dateOffsetKey(currentDayOffset);
+          const d = ensureDay(dayKey);
+          const arr = d.meals[favBtn.dataset.favSlot] || [];
+          const targetId = favBtn.dataset.favId;
+          const item = (targetId ? arr.find((x) => String(x.id ?? '') === targetId) : null)
+            || arr[Number(favBtn.dataset.favIdx)];
+          if (item) toggleFavorite(item);
           return;
         }
         const ed = e.target.closest('[data-edit-id]');
@@ -3016,6 +3137,7 @@
             profile: state.profile,
             customFoods: state.customFoods,
             favoriteFoods: state.favoriteFoods,
+            favoriteFoodItems: state.favoriteFoodItems || {},
             weightLog: state.weightLog,
             weightGoal: state.weightGoal ?? null,
             days: state.days
@@ -3045,6 +3167,8 @@
             state = {
               ...state,
               ...s,
+              favoriteFoods: Array.isArray(s.favoriteFoods) ? s.favoriteFoods : [],
+              favoriteFoodItems: (s.favoriteFoodItems && typeof s.favoriteFoodItems === 'object') ? s.favoriteFoodItems : {},
               customMedia: state.customMedia || { avatar: null, background: null }
             };
             saveState(); applyVisuals(); render(); closeModal('dataModal');
@@ -3521,18 +3645,22 @@
         document.getElementById('aiResultSource').textContent = sourceLabel;
         const totKcal = aiParsedItems.reduce((a, x) => a + x.kcal, 0);
         document.getElementById('aiResultTotal').textContent = `${totKcal.toLocaleString()} kcal`;
-        list.innerHTML = aiParsedItems.map((x, i) => `
+        const favSet = getFavoriteSet();
+        list.innerHTML = aiParsedItems.map((x, i) => {
+          const isFav = favSet.has(normFoodKey(x.name));
+          return `
           <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08]">
             <div class="min-w-0">
               <div class="text-[13px] font-medium text-white truncate">${escapeHtml(x.name)}</div>
               <div class="mono text-[10px] text-zinc-500">${escapeHtml(x.serving)} &bull; P ${x.protein}g &bull; C ${x.carbs}g &bull; F ${x.fat}g</div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
               <span class="mono text-[13px] text-zinc-200">${x.kcal}</span>
+              <button type="button" data-ai-fav="${i}" title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" aria-label="Toggle favorite" aria-pressed="${isFav ? 'true' : 'false'}" class="w-7 h-7 rounded-full flex items-center justify-center ${isFav ? 'text-white bg-white/15' : 'text-zinc-600 hover:text-zinc-200 bg-white/[0.04]'} text-xs transition">${isFav ? '★' : '☆'}</button>
               <button type="button" data-ai-del="${i}" class="mono text-xs text-zinc-500 hover:text-white px-1">&times;</button>
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       }
 
       async function runAiEstimate() {
@@ -3580,6 +3708,12 @@
 
       document.getElementById('aiAnalyzeBtn').addEventListener('click', runAiEstimate);
       document.getElementById('aiItemsList').addEventListener('click', (e) => {
+        const fav = e.target.closest('[data-ai-fav]');
+        if (fav) {
+          const item = aiParsedItems[Number(fav.dataset.aiFav)];
+          if (item) toggleFavorite(item);
+          return;
+        }
         const b = e.target.closest('[data-ai-del]');
         if (!b) return;
         aiParsedItems.splice(Number(b.dataset.aiDel), 1);
@@ -3615,12 +3749,22 @@
       applyVisuals();
 
       // ==================== FOOD DATABASE & OPEN FOOD FACTS ====================
+      const SLOT_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' };
+      const SLOT_SHORT = { breakfast: 'BRK', lunch: 'LUN', dinner: 'DIN', snacks: 'SNK' };
+      const ALL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+
       function setAddSlot(slot) {
         activeAddSlot = slot;
+        showAllLocalFoods = false;
         document.querySelectorAll('.slot-tab').forEach((b) => {
           const act = b.dataset.slot === slot;
           b.className = 'slot-tab py-1.5 rounded-lg text-xs font-medium transition ' + (act ? 'bg-white text-black' : 'text-zinc-400 hover:text-white');
         });
+        const modal = document.getElementById('addFoodModal');
+        const searchEl = document.getElementById('foodSearchInput');
+        if (modal && modal.classList.contains('open') && searchEl) {
+          renderFoodLibrary(searchEl.value);
+        }
       }
       document.getElementById('mealSlotTabs').addEventListener('click', (e) => { const b = e.target.closest('.slot-tab'); if (b) setAddSlot(b.dataset.slot); });
 
@@ -3639,7 +3783,26 @@
 
       const USDA_KEY_STORAGE = 'skycal_usda_key';
       const FOOD_CACHE_STORAGE = 'skycal_db_cache_v1';
+      const FOOD_CACHE_MAX = 120;
+      const FOOD_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+      const SEARCH_FETCH_TIMEOUT_MS = 4500;
+      const SEARCH_DEBOUNCE_MS = 160;
+      const INITIAL_LOCAL_RENDER_CAP = 80;
       let activeSearchSeq = 0;
+      let activeSearchAbort = null;
+      let memFoodCache = null;
+      let cacheWriteTimer = null;
+      let lastRenderedFoodsByKey = new Map();
+      let cachedLoggedStatsVersion = -1;
+      let cachedLoggedStats = null;
+
+      // Pre-index FOOD_LIBRARY once so local search & tab switching are instant (<1ms)
+      const INDEXED_FOOD_LIBRARY = FOOD_LIBRARY.map((f, i) => ({
+        ...f,
+        _key: `l-${i}`,
+        _norm: normFoodKey(f.name),
+        _hay: `${f.name || ''} ${f.cat || ''} ${f.serving || ''}`.toLowerCase()
+      }));
 
       function getUsdaApiKey() {
         try {
@@ -3648,31 +3811,98 @@
         } catch { return 'DEMO_KEY'; }
       }
 
-      function readFoodCache(qKey) {
+      function ensureFoodCacheLoaded() {
+        if (memFoodCache) return memFoodCache;
+        memFoodCache = new Map();
         try {
           const raw = localStorage.getItem(FOOD_CACHE_STORAGE);
-          if (!raw) return null;
-          const map = JSON.parse(raw);
-          const entry = map && map[qKey];
-          if (!entry || !Array.isArray(entry.items)) return null;
-          if (Date.now() - (entry.ts || 0) > 7 * 24 * 60 * 60 * 1000) return null;
-          return entry.items;
-        } catch { return null; }
+          if (raw) {
+            const map = JSON.parse(raw);
+            const now = Date.now();
+            for (const [k, v] of Object.entries(map || {})) {
+              if (v && Array.isArray(v.items) && now - (v.ts || 0) <= FOOD_CACHE_TTL) {
+                memFoodCache.set(k, v);
+              }
+            }
+          }
+        } catch {}
+        return memFoodCache;
+      }
+
+      function readFoodCache(qKey) {
+        const cache = ensureFoodCacheLoaded();
+        const entry = cache.get(qKey);
+        if (!entry) return null;
+        if (Date.now() - (entry.ts || 0) > FOOD_CACHE_TTL) {
+          cache.delete(qKey);
+          return null;
+        }
+        return entry.items;
+      }
+
+      function findCachedOnlineMatches(qTokens) {
+        if (!qTokens.length) return [];
+        const cache = ensureFoodCacheLoaded();
+        const out = [];
+        const seen = new Set();
+        for (const entry of cache.values()) {
+          for (const it of (entry.items || [])) {
+            if (!it || !it.name) continue;
+            const hay = `${it.name} ${it.serving || ''}`.toLowerCase();
+            if (!qTokens.every((t) => hay.includes(t))) continue;
+            const dk = `${normFoodKey(it.name)}|${Math.round((it.kcal || 0) / 10)}`;
+            if (seen.has(dk)) continue;
+            seen.add(dk);
+            out.push(it);
+            if (out.length >= 16) return out;
+          }
+        }
+        return out;
+      }
+
+      function flushFoodCache() {
+        if (!memFoodCache) return;
+        try {
+          const entries = [...memFoodCache.entries()];
+          if (entries.length > FOOD_CACHE_MAX) {
+            entries.sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+            const drop = entries.length - FOOD_CACHE_MAX;
+            for (let i = 0; i < drop; i++) memFoodCache.delete(entries[i][0]);
+          }
+          const obj = {};
+          for (const [k, v] of memFoodCache.entries()) obj[k] = v;
+          localStorage.setItem(FOOD_CACHE_STORAGE, JSON.stringify(obj));
+        } catch {}
       }
 
       function writeFoodCache(qKey, items) {
         if (!Array.isArray(items) || !items.length) return;
+        const cache = ensureFoodCacheLoaded();
+        cache.set(qKey, { ts: Date.now(), items: items.slice(0, 28) });
+        clearTimeout(cacheWriteTimer);
+        cacheWriteTimer = setTimeout(flushFoodCache, 300);
+      }
+
+      async function fetchJsonWithTimeout(url, timeoutMs = SEARCH_FETCH_TIMEOUT_MS, parentSignal = null) {
+        const ctrl = new AbortController();
+        let timedOut = false;
+        const onParentAbort = () => ctrl.abort();
+        if (parentSignal) {
+          if (parentSignal.aborted) ctrl.abort();
+          else parentSignal.addEventListener('abort', onParentAbort, { once: true });
+        }
+        const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
         try {
-          const raw = localStorage.getItem(FOOD_CACHE_STORAGE);
-          const map = raw ? JSON.parse(raw) : {};
-          map[qKey] = { ts: Date.now(), items: items.slice(0, 28) };
-          const keys = Object.keys(map);
-          if (keys.length > 60) {
-            keys.sort((a, b) => (map[a].ts || 0) - (map[b].ts || 0));
-            for (let i = 0; i < keys.length - 60; i++) delete map[keys[i]];
-          }
-          localStorage.setItem(FOOD_CACHE_STORAGE, JSON.stringify(map));
-        } catch {}
+          const res = await fetch(url, { signal: ctrl.signal });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (err) {
+          if (timedOut) throw new Error('Timeout');
+          throw err;
+        } finally {
+          clearTimeout(timer);
+          if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+        }
       }
 
       const isOnlineFood = (f) => f && (f.cat === 'OpenFoodFacts' || f.cat === 'OFF·US' || f.cat === 'USDA');
@@ -3763,14 +3993,16 @@
         };
       }
 
-      async function fetchOFFSearchHost(host, q, sourceTag) {
-        const res = await fetch(`https://${host}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=14&fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
-        if (!res.ok) throw new Error('OFF HTTP ' + res.status);
-        const data = await res.json();
+      async function fetchOFFSearchHost(host, q, sourceTag, signal = null) {
+        const data = await fetchJsonWithTimeout(
+          `https://${host}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=14&fields=code,product_name,product_name_en,brands,serving_size,nutriments`,
+          SEARCH_FETCH_TIMEOUT_MS,
+          signal
+        );
         return (data.products || []).map((p) => parseOFF(p, sourceTag)).filter(Boolean).slice(0, 12);
       }
 
-      async function fetchUSDASearch(q, opts = {}) {
+      async function fetchUSDASearch(q, opts = {}, signal = null) {
         const key = getUsdaApiKey();
         const params = new URLSearchParams({
           api_key: key,
@@ -3778,9 +4010,11 @@
           pageSize: String(opts.pageSize || 14)
         });
         if (opts.dataType) params.set('dataType', opts.dataType);
-        const res = await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?${params.toString()}`);
-        if (!res.ok) throw new Error('USDA HTTP ' + res.status);
-        const data = await res.json();
+        const data = await fetchJsonWithTimeout(
+          `https://api.nal.usda.gov/fdc/v1/foods/search?${params.toString()}`,
+          SEARCH_FETCH_TIMEOUT_MS,
+          signal
+        );
         return data.foods || [];
       }
 
@@ -3799,6 +4033,16 @@
         return out;
       }
 
+      function interleaveResults(a, b) {
+        const merged = [];
+        const maxLen = Math.max(a.length, b.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (i < a.length) merged.push(a[i]);
+          if (i < b.length) merged.push(b[i]);
+        }
+        return dedupeOnlineResults(merged);
+      }
+
       const SEARCH_FILLER_WORDS = new Set(['energy', 'drink', 'drinks', 'juice', 'flavored', 'flavor', 'original', 'the', 'can', 'bottle', 'pack', 'oz', 'fl', 'ml', 'size', 'style']);
 
       function buildFallbackQueries(q) {
@@ -3814,37 +4058,17 @@
         return [...new Set(candidates.filter((c) => c.length >= 3 && c !== q.toLowerCase()))];
       }
 
-      async function runParallelDbQuery(q) {
-        const [usdaRes, offWorldRes] = await Promise.allSettled([
-          fetchUSDASearch(q, { pageSize: 14 }),
-          fetchOFFSearchHost('world.openfoodfacts.org', q, 'OpenFoodFacts')
-        ]);
-        const usdaItems = usdaRes.status === 'fulfilled'
-          ? usdaRes.value.map(parseUSDA).filter(Boolean).slice(0, 12)
-          : [];
-        let offItems = offWorldRes.status === 'fulfilled' ? offWorldRes.value : [];
-        if (offItems.length < 4) {
-          try {
-            const usMirror = await fetchOFFSearchHost('us.openfoodfacts.org', q, 'OFF·US');
-            offItems = [...offItems, ...usMirror];
-          } catch {}
-        }
-        const merged = [];
-        const maxLen = Math.max(usdaItems.length, offItems.length);
-        for (let i = 0; i < maxLen; i++) {
-          if (i < usdaItems.length) merged.push(usdaItems[i]);
-          if (i < offItems.length) merged.push(offItems[i]);
-        }
-        return {
-          items: dedupeOnlineResults(merged),
-          bothFailed: usdaRes.status === 'rejected' && offWorldRes.status === 'rejected'
-        };
-      }
-
       async function searchOFF(query) {
         const q = query.trim();
-        if (!q) { globalResults = []; globalStatus = 'idle'; renderFoodLibrary(''); return; }
+        if (!q) {
+          if (activeSearchAbort) { activeSearchAbort.abort(); activeSearchAbort = null; }
+          globalResults = [];
+          globalStatus = 'idle';
+          renderFoodLibrary('');
+          return;
+        }
         const seq = ++activeSearchSeq;
+        if (activeSearchAbort) { activeSearchAbort.abort(); activeSearchAbort = null; }
         const cKey = q.toLowerCase();
         const cached = readFoodCache(cKey);
         if (cached) {
@@ -3853,37 +4077,101 @@
           renderFoodLibrary(q);
           return;
         }
+
+        // Seed instantly with matching items from prior cached online searches while live fetches stream in
+        const qTokens = cKey.split(/\s+/).filter(Boolean);
+        const warmHits = findCachedOnlineMatches(qTokens);
+        globalResults = warmHits.map((x, i) => ({ ...x, _key: `db-w-${i}` }));
         globalStatus = 'loading';
         renderFoodLibrary(q);
 
-        let res = await runParallelDbQuery(q);
-        if (seq !== activeSearchSeq) return;
+        const ctrl = new AbortController();
+        activeSearchAbort = ctrl;
+        let usdaItems = [];
+        let offItems = [];
+        let usdaFailed = false;
+        let offFailed = false;
+        let pending = 2;
+
+        const publish = (isFinal = false) => {
+          if (seq !== activeSearchSeq) return;
+          const merged = interleaveResults(usdaItems, offItems).slice(0, 26);
+          if (merged.length) {
+            globalResults = merged.map((x, i) => ({ ...x, _key: `db-${i}` }));
+            if (isFinal) writeFoodCache(cKey, globalResults);
+            globalStatus = isFinal ? 'done' : 'loading';
+          } else if (isFinal) {
+            globalResults = [];
+            globalStatus = (usdaFailed && offFailed) ? 'error' : 'done';
+          }
+          renderFoodLibrary(q);
+        };
+
+        const usdaPromise = fetchUSDASearch(q, { pageSize: 14 }, ctrl.signal)
+          .then((foods) => {
+            if (seq !== activeSearchSeq) return;
+            usdaItems = foods.map(parseUSDA).filter(Boolean).slice(0, 12);
+          })
+          .catch(() => {
+            usdaFailed = true;
+          })
+          .finally(() => {
+            pending--;
+            if (seq === activeSearchSeq && pending > 0 && usdaItems.length > 0) publish(false);
+          });
+
+        const offPromise = fetchOFFSearchHost('world.openfoodfacts.org', q, 'OpenFoodFacts', ctrl.signal)
+          .then((items) => {
+            if (seq !== activeSearchSeq) return;
+            offItems = items;
+            if (offItems.length > 0 && pending > 1) publish(false);
+          })
+          .catch(() => {
+            offFailed = true;
+          })
+          .then(async () => {
+            if (seq !== activeSearchSeq || ctrl.signal.aborted) return;
+            if (offItems.length < 4) {
+              try {
+                const usMirror = await fetchOFFSearchHost('us.openfoodfacts.org', q, 'OFF·US', ctrl.signal);
+                if (seq === activeSearchSeq) {
+                  offItems = [...offItems, ...usMirror];
+                  if (usMirror.length > 0) offFailed = false;
+                }
+              } catch {}
+            }
+          })
+          .finally(() => {
+            pending--;
+            if (seq === activeSearchSeq && pending > 0 && offItems.length > 0) publish(false);
+          });
+
+        await Promise.all([usdaPromise, offPromise]);
+        if (seq !== activeSearchSeq || ctrl.signal.aborted) return;
 
         // If full phrase returned no results (e.g. "monster energy viking berry"), retry with simplified keywords
-        if (res.items.length === 0) {
+        if (usdaItems.length === 0 && offItems.length === 0) {
           for (const alt of buildFallbackQueries(q)) {
-            const altRes = await runParallelDbQuery(alt);
-            if (seq !== activeSearchSeq) return;
-            if (altRes.items.length > 0) {
-              res = altRes;
+            if (seq !== activeSearchSeq || ctrl.signal.aborted) return;
+            const [uAlt, oAlt] = await Promise.allSettled([
+              fetchUSDASearch(alt, { pageSize: 14 }, ctrl.signal),
+              fetchOFFSearchHost('world.openfoodfacts.org', alt, 'OpenFoodFacts', ctrl.signal)
+            ]);
+            if (seq !== activeSearchSeq || ctrl.signal.aborted) return;
+            const uItems = uAlt.status === 'fulfilled' ? uAlt.value.map(parseUSDA).filter(Boolean).slice(0, 12) : [];
+            const oItems = oAlt.status === 'fulfilled' ? oAlt.value : [];
+            if (uItems.length || oItems.length) {
+              usdaItems = uItems;
+              offItems = oItems;
+              usdaFailed = false;
+              offFailed = false;
               break;
             }
           }
         }
 
-        const deduped = res.items.slice(0, 26).map((x, i) => ({ ...x, _key: `db-${i}` }));
-        if (deduped.length) {
-          writeFoodCache(cKey, deduped);
-          globalResults = deduped;
-          globalStatus = 'done';
-        } else if (res.bothFailed) {
-          globalResults = [];
-          globalStatus = 'error';
-        } else {
-          globalResults = [];
-          globalStatus = 'done';
-        }
-        renderFoodLibrary(q);
+        if (activeSearchAbort === ctrl) activeSearchAbort = null;
+        publish(true);
       }
 
       async function lookupOFFBarcode(code) {
@@ -3891,24 +4179,18 @@
         if (!clean) return null;
         // 1. Open Food Facts World v2
         try {
-          const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.status === 1 && data.product) {
-              const p = parseOFF(data.product, 'OpenFoodFacts');
-              if (p) return p;
-            }
+          const data = await fetchJsonWithTimeout(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`, 5000);
+          if (data && data.status === 1 && data.product) {
+            const p = parseOFF(data.product, 'OpenFoodFacts');
+            if (p) return p;
           }
         } catch {}
         // 2. Open Food Facts US Regional v2
         try {
-          const res = await fetch(`https://us.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.status === 1 && data.product) {
-              const p = parseOFF(data.product, 'OFF·US');
-              if (p) return p;
-            }
+          const data = await fetchJsonWithTimeout(`https://us.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=code,product_name,product_name_en,brands,serving_size,nutriments`, 5000);
+          if (data && data.status === 1 && data.product) {
+            const p = parseOFF(data.product, 'OFF·US');
+            if (p) return p;
           }
         } catch {}
         // 3. USDA FoodData Central Branded UPC lookup
@@ -3924,45 +4206,169 @@
         return null;
       }
 
+      function dayKeyDiffDays(fromKey, toKey) {
+        const a = Date.parse(`${fromKey}T00:00:00`);
+        const b = Date.parse(`${toKey}T00:00:00`);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return 999;
+        return Math.max(0, Math.round((b - a) / 86400000));
+      }
+
+      function recencyBonus(daysAgo) {
+        if (daysAgo <= 0) return 10;
+        if (daysAgo === 1) return 8;
+        if (daysAgo <= 3) return 5;
+        if (daysAgo <= 7) return 3;
+        if (daysAgo <= 14) return 1;
+        return 0;
+      }
+
+      function getLoggedFoodStats() {
+        if (cachedLoggedStats && cachedLoggedStatsVersion === loggedStatsVersion) {
+          return cachedLoggedStats;
+        }
+        const todayKey = dateOffsetKey(0);
+        const byNorm = new Map();
+        // Sort newest day first so the first seen entry per food is its most recent serving/macros
+        const dayKeys = Object.keys(state.days || {}).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+        for (const dk of dayKeys) {
+          const dv = state.days[dk];
+          if (!dv || !dv.meals) continue;
+          for (const s of ALL_SLOTS) {
+            const items = dv.meals[s] || [];
+            for (let i = items.length - 1; i >= 0; i--) {
+              const item = items[i];
+              if (!item || !item.name) continue;
+              const nk = normFoodKey(item.name);
+              if (!nk) continue;
+              let rec = byNorm.get(nk);
+              if (!rec) {
+                rec = {
+                  norm: nk,
+                  item: snapshotFoodItem(item),
+                  totalCount: 0,
+                  slotCounts: { breakfast: 0, lunch: 0, dinner: 0, snacks: 0 },
+                  lastDayKey: dk,
+                  lastSlot: s,
+                  slotLastDay: {},
+                  hay: `${item.name} ${item.serving || ''}`.toLowerCase()
+                };
+                byNorm.set(nk, rec);
+              }
+              rec.totalCount += 1;
+              rec.slotCounts[s] = (rec.slotCounts[s] || 0) + 1;
+              if (!rec.slotLastDay[s]) rec.slotLastDay[s] = dk;
+            }
+          }
+        }
+        const all = [...byNorm.values()].map((rec) => {
+          const totalScore = rec.totalCount * 12 + recencyBonus(dayKeyDiffDays(rec.lastDayKey, todayKey));
+          const slotScores = {};
+          for (const s of ALL_SLOTS) {
+            if (rec.slotCounts[s] > 0) {
+              slotScores[s] = rec.slotCounts[s] * 12 + recencyBonus(dayKeyDiffDays(rec.slotLastDay[s], todayKey));
+            } else {
+              slotScores[s] = 0;
+            }
+          }
+          return { ...rec, totalScore, slotScores };
+        });
+        all.sort((a, b) => b.totalScore - a.totalScore || (a.lastDayKey < b.lastDayKey ? 1 : -1));
+        const bySlot = {};
+        for (const s of ALL_SLOTS) {
+          bySlot[s] = all
+            .filter((r) => r.slotCounts[s] > 0)
+            .sort((a, b) => b.slotScores[s] - a.slotScores[s] || (a.slotLastDay[s] < b.slotLastDay[s] ? 1 : -1));
+        }
+        cachedLoggedStats = { all, bySlot, byNorm };
+        cachedLoggedStatsVersion = loggedStatsVersion;
+        return cachedLoggedStats;
+      }
+
       function getAllFoods() {
-        const custom = (state.customFoods || []).map((f, i) => ({ ...f, cat: 'Custom', _key: `c-${i}`, _cIdx: i }));
-        return [...custom, ...FOOD_LIBRARY.map((f, i) => ({ ...f, _key: `l-${i}` }))];
+        const custom = (state.customFoods || []).map((f, i) => ({
+          ...f,
+          cat: 'Custom',
+          _key: `c-${i}`,
+          _cIdx: i,
+          _norm: normFoodKey(f.name),
+          _hay: `${f.name || ''} Custom ${f.serving || ''}`.toLowerCase()
+        }));
+        const base = [...custom, ...INDEXED_FOOD_LIBRARY];
+        // Include any favorited items that aren't in customFoods or FOOD_LIBRARY (e.g. diary/AI/scanned/online entries)
+        const seen = new Set(base.map((f) => f._norm).filter(Boolean));
+        const favItemsMap = state.favoriteFoodItems || {};
+        const stats = getLoggedFoodStats();
+        const extraFavs = [];
+        const favList = Array.isArray(state.favoriteFoods) ? state.favoriteFoods : [];
+        for (let i = 0; i < favList.length; i++) {
+          const nm = favList[i];
+          const nk = normFoodKey(nm);
+          if (!nk || seen.has(nk)) continue;
+          const snap = favItemsMap[nk] || (stats.byNorm.get(nk) && stats.byNorm.get(nk).item);
+          if (!snap) continue;
+          seen.add(nk);
+          extraFavs.push({
+            ...snap,
+            cat: snap.cat || 'Saved',
+            _key: `fv-${i}`,
+            _isSavedFav: true,
+            _norm: nk,
+            _hay: `${snap.name || ''} ${snap.cat || ''} ${snap.serving || ''}`.toLowerCase()
+          });
+        }
+        return [...extraFavs, ...base];
+      }
+
+      function scoreFoodMatch(nameNorm, q, qTokens) {
+        if (!q) return 0;
+        if (nameNorm === q) return 1000;
+        if (nameNorm.startsWith(q)) return 600;
+        if (nameNorm.includes(' ' + q)) return 350;
+        if (qTokens.every((t) => nameNorm.includes(t))) return 200;
+        return 80;
       }
 
       function renderFoodLibrary(query = '') {
-        const q = query.trim().toLowerCase();
+        const rawQ = query.trim();
+        const q = rawQ.toLowerCase();
+        const clearBtn = document.getElementById('foodSearchClearBtn');
+        if (clearBtn) {
+          clearBtn.classList.toggle('hidden', !rawQ);
+          clearBtn.classList.toggle('flex', !!rawQ);
+        }
+
         const cnt = document.getElementById('foodDbCountLabel');
         const list = document.getElementById('foodLibraryList');
         const localAll = getAllFoods();
-        if (!Array.isArray(state.favoriteFoods)) state.favoriteFoods = [];
-        const favSet = new Set(state.favoriteFoods);
+        const favSet = getFavoriteSet();
+        const stats = getLoggedFoodStats();
+        const slot = activeAddSlot || 'lunch';
+        const slotTitle = SLOT_LABELS[slot] || 'Meal';
+        const slotRecs = stats.bySlot[slot] || [];
+        const hasSlotHistory = slotRecs.length > 0;
         const recentWrap = document.getElementById('recentFoodsWrap');
+        const recentLabel = document.getElementById('recentFoodsLabel');
         const recentRow = document.getElementById('recentFoodsRow');
+
         if (recentWrap && recentRow) {
           if (!q && activeCategory === 'All') {
-            const freq = new Map();
-            for (const dv of Object.values(state.days || {})) {
-              for (const s of ['breakfast', 'lunch', 'dinner', 'snacks']) {
-                for (const item of ((dv && dv.meals && dv.meals[s]) || [])) {
-                  if (!item || !item.name) continue;
-                  const prev = freq.get(item.name) || { item, count: 0 };
-                  prev.count += 1;
-                  freq.set(item.name, prev);
-                }
-              }
-            }
-            const topRecent = [...freq.values()]
-              .sort((a, b) => b.count - a.count)
-              .slice(0, 6)
-              .map((x) => x.item);
-            if (topRecent.length) {
+            const chipPool = hasSlotHistory ? slotRecs : stats.all;
+            const topChips = chipPool.slice(0, 8);
+            if (topChips.length) {
               recentWrap.classList.remove('hidden');
-              recentRow.innerHTML = topRecent.map((rf, i) => `
+              if (recentLabel) {
+                recentLabel.textContent = hasSlotHistory ? `Previously in ${slotTitle}` : 'Recent & Frequent';
+              }
+              recentRow.innerHTML = topChips.map((rec, i) => {
+                const count = hasSlotHistory ? rec.slotCounts[slot] : rec.totalCount;
+                return `
                 <button type="button" data-recent-idx="${i}" class="shrink-0 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white hover:text-black border border-white/10 text-xs text-zinc-200 transition flex items-center gap-1.5">
-                  <span class="truncate max-w-[130px]">${escapeHtml(rf.name)}</span>
-                  <span class="mono text-[10px] opacity-65">${Math.round(rf.kcal)}</span>
-                </button>`).join('');
-              recentRow._items = topRecent;
+                  <span class="truncate max-w-[130px]">${escapeHtml(rec.item.name)}</span>
+                  ${count > 1 ? `<span class="mono text-[9px] opacity-60">&times;${count}</span>` : ''}
+                  <span class="mono text-[10px] opacity-65">${Math.round(rec.item.kcal)}</span>
+                </button>`;
+              }).join('');
+              recentRow._items = topChips.map((rec) => rec.item);
             } else {
               recentWrap.classList.add('hidden');
             }
@@ -3972,31 +4378,94 @@
         }
 
         const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
-        const localMatches = localAll.filter((f) => {
-          const catOk = activeCategory === 'All' || (activeCategory === 'Favorites' ? favSet.has(f.name) : f.cat === activeCategory);
+        let loggedMatches = [];
+        const loggedNormSet = new Set();
+
+        if (activeCategory === 'All') {
+          if (!q) {
+            const recSource = hasSlotHistory ? slotRecs : stats.all;
+            loggedMatches = recSource.slice(0, 10).map((rec, i) => ({
+              ...rec.item,
+              cat: 'Logged',
+              _key: `lg-${i}`,
+              _norm: rec.norm,
+              _logCount: hasSlotHistory ? rec.slotCounts[slot] : rec.totalCount,
+              _logBadge: hasSlotHistory ? (rec.slotCounts[slot] > 1 ? `${SLOT_SHORT[slot]} ×${rec.slotCounts[slot]}` : SLOT_SHORT[slot]) : (rec.totalCount > 1 ? `×${rec.totalCount}` : 'LAST')
+            }));
+          } else {
+            loggedMatches = stats.all
+              .filter((rec) => qTokens.every((t) => rec.hay.includes(t)))
+              .map((rec) => ({
+                rec,
+                score: scoreFoodMatch(rec.norm, q, qTokens) + (rec.slotCounts[slot] > 0 ? 120 : 0) + Math.min(80, rec.totalScore)
+              }))
+              .sort((a, b) => b.score - a.score)
+              .slice(0, 12)
+              .map(({ rec }, i) => {
+                const inSlot = rec.slotCounts[slot] > 0;
+                const badge = inSlot
+                  ? (rec.slotCounts[slot] > 1 ? `${SLOT_SHORT[slot]} ×${rec.slotCounts[slot]}` : SLOT_SHORT[slot])
+                  : (rec.totalCount > 1 ? `×${rec.totalCount}` : 'LOGGED');
+                return {
+                  ...rec.item,
+                  cat: 'Logged',
+                  _key: `lg-${i}`,
+                  _norm: rec.norm,
+                  _logCount: inSlot ? rec.slotCounts[slot] : rec.totalCount,
+                  _logBadge: badge
+                };
+              });
+          }
+          for (const lm of loggedMatches) loggedNormSet.add(lm._norm);
+        }
+
+        let localMatches = localAll.filter((f) => {
+          if (activeCategory === 'All' && loggedNormSet.has(f._norm)) return false;
+          const catOk = activeCategory === 'All' || (activeCategory === 'Favorites' ? favSet.has(f._norm) : f.cat === activeCategory);
           if (!catOk) return false;
           if (!qTokens.length) return true;
-          const hay = `${f.name || ''} ${f.cat || ''} ${f.serving || ''}`.toLowerCase();
-          return qTokens.every((t) => hay.includes(t));
+          return qTokens.every((t) => (f._hay || '').includes(t));
         });
+
+        if (q) {
+          localMatches = localMatches
+            .map((f) => ({
+              f,
+              score: scoreFoodMatch(f._norm, q, qTokens) + (favSet.has(f._norm) ? 45 : 0) + (f.cat === 'Custom' ? 30 : 0)
+            }))
+            .sort((a, b) => b.score - a.score)
+            .map((x) => x.f);
+        }
+
         const liveMatches = (q.length >= 2 && activeCategory === 'All') ? globalResults : [];
-        const combined = [...localMatches, ...liveMatches];
+        const totalLocalCount = loggedMatches.length + localMatches.length;
+        const totalCombinedCount = totalLocalCount + liveMatches.length;
+
+        // Track rendered objects by _key for O(1) lookup on tap or favorite toggle
+        lastRenderedFoodsByKey = new Map();
+        for (const f of loggedMatches) lastRenderedFoodsByKey.set(f._key, f);
+        for (const f of localMatches) lastRenderedFoodsByKey.set(f._key, f);
+        for (const f of liveMatches) lastRenderedFoodsByKey.set(f._key, f);
 
         if (globalStatus === 'loading' && q.length >= 2 && activeCategory === 'All') {
-          cnt.textContent = `${localMatches.length} found • searching online...`;
+          cnt.textContent = liveMatches.length
+            ? `${totalCombinedCount} found • updating...`
+            : `${totalLocalCount} local • searching online...`;
         } else if (globalStatus === 'error' && q.length >= 2 && activeCategory === 'All') {
-          cnt.textContent = `${localMatches.length} local • online unavailable`;
+          cnt.textContent = `${totalLocalCount} local • online unavailable`;
         } else {
           cnt.textContent = q || activeCategory !== 'All'
-            ? `${combined.length} ${combined.length === 1 ? 'result' : 'results'}`
+            ? `${totalCombinedCount} ${totalCombinedCount === 1 ? 'result' : 'results'}`
             : `${localAll.length} foods`;
         }
 
-        if (combined.length === 0) {
+        if (totalCombinedCount === 0) {
           if (globalStatus === 'loading' && q.length >= 2) {
             list.innerHTML = `<div class="py-7 text-center mono text-xs text-zinc-400">Searching USDA &amp; Open Food Facts...</div>`;
           } else if (globalStatus === 'error' && q.length >= 2) {
             list.innerHTML = `<div class="py-6 text-center mono text-xs text-zinc-400">Online databases unavailable right now — try shorter keywords or Scan</div>`;
+          } else if (activeCategory === 'Favorites') {
+            list.innerHTML = `<div class="py-6 text-center mono text-xs text-zinc-500">No favorites yet — tap ☆ on any entry or food to save it here</div>`;
           } else {
             list.innerHTML = `<div class="py-6 text-center mono text-xs text-zinc-500">No matches found — tap + Custom Food above</div>`;
           }
@@ -4006,20 +4475,22 @@
         const renderRow = (f) => {
           const isG = isOnlineFood(f);
           const dbLbl = dbBadgeLabel(f.cat);
+          const isFav = favSet.has(f._norm || normFoodKey(f.name));
           return `
             <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-white/25 hover:bg-white/[0.07] transition overflow-hidden">
               <div class="flex items-center justify-between gap-2 p-2.5">
                 <button type="button" data-select-food="${f._key}" class="flex-1 min-w-0 text-left">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[13px] font-medium text-white truncate">${escapeHtml(f.name)}</span>
+                    ${f._logBadge ? `<span class="mono text-[9px] px-1 border border-white/25 rounded text-zinc-300 shrink-0">${escapeHtml(f._logBadge)}</span>` : ''}
                     ${f.cat === 'Custom' ? `<span class="mono text-[9px] px-1 border border-white/25 rounded text-zinc-300 shrink-0">CUSTOM</span>` : ''}
                     ${dbLbl ? `<span class="mono text-[9px] px-1 border border-white/20 rounded text-zinc-400 shrink-0">${dbLbl}</span>` : ''}
                   </div>
                   <div class="mono text-[10px] text-zinc-500 truncate">${escapeHtml(f.serving || '1 serving')} &bull; P ${f.protein}g &bull; C ${f.carbs}g &bull; F ${f.fat}g</div>
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="mono text-[13px] text-zinc-200">${f.kcal}</span>
-                  <button type="button" data-fav-name="${escapeHtml(f.name)}" title="Toggle favorite" class="w-7 h-7 rounded-full ${favSet.has(f.name) ? 'text-white bg-white/15' : 'text-zinc-600 hover:text-zinc-200 bg-white/[0.04]'} text-xs transition">${favSet.has(f.name) ? '★' : '☆'}</button>
+                  <span class="mono text-[13px] text-zinc-200">${Math.round(f.kcal)}</span>
+                  <button type="button" data-fav-key="${f._key}" data-fav-name="${escapeHtml(f.name)}" title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" aria-label="Toggle favorite" aria-pressed="${isFav ? 'true' : 'false'}" class="w-7 h-7 rounded-full flex items-center justify-center ${isFav ? 'text-white bg-white/15' : 'text-zinc-600 hover:text-zinc-200 bg-white/[0.04]'} text-xs transition">${isFav ? '★' : '☆'}</button>
                   ${isG ? `<button type="button" data-save-g="${f._key}" title="Save to Custom" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/20 text-zinc-300 text-[10px] mono">SV</button>` : ''}
                   ${f.cat === 'Custom' ? `<button type="button" data-del-c="${f._cIdx}" class="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-red-500/40 text-zinc-400 hover:text-white text-xs">&times;</button>` : ''}
                 </div>
@@ -4027,36 +4498,99 @@
             </div>`;
         };
 
-        let html = localMatches.map(renderRow).join('');
-        if (liveMatches.length > 0) {
-          html += liveMatches.map(renderRow).join('');
+        const parts = [];
+        if (loggedMatches.length > 0) {
+          const hdr = !q
+            ? (hasSlotHistory ? `Previously in ${slotTitle}` : 'Recently Logged')
+            : 'Previously Logged';
+          parts.push(`<div class="mono text-[10px] uppercase tracking-widest text-zinc-500 px-1 pt-0.5">${escapeHtml(hdr)}</div>`);
+          parts.push(loggedMatches.map(renderRow).join(''));
         }
-        list.innerHTML = html;
+        const shouldCapLocal = !showAllLocalFoods && localMatches.length > INITIAL_LOCAL_RENDER_CAP;
+        const visibleLocal = shouldCapLocal ? localMatches.slice(0, INITIAL_LOCAL_RENDER_CAP) : localMatches;
+        if (visibleLocal.length > 0) {
+          if (loggedMatches.length > 0) {
+            parts.push(`<div class="mono text-[10px] uppercase tracking-widest text-zinc-500 px-1 pt-2">Food Library</div>`);
+          }
+          parts.push(visibleLocal.map(renderRow).join(''));
+          if (shouldCapLocal) {
+            const rem = localMatches.length - visibleLocal.length;
+            parts.push(`<button type="button" data-show-all-local="1" class="w-full py-2 mt-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 mono text-[10px] uppercase tracking-widest text-zinc-300 transition">Show ${rem} more foods</button>`);
+          }
+        }
+        if (liveMatches.length > 0) {
+          if (loggedMatches.length > 0 || visibleLocal.length > 0) {
+            parts.push(`<div class="mono text-[10px] uppercase tracking-widest text-zinc-500 px-1 pt-2">Online Results</div>`);
+          }
+          parts.push(liveMatches.map(renderRow).join(''));
+        }
+        list.innerHTML = parts.join('');
       }
 
       document.getElementById('foodCategoryChips').addEventListener('click', (e) => {
         const c = e.target.closest('.cat-chip'); if (!c) return;
-        activeCategory = c.dataset.cat; expandedFoodKey = null;
+        activeCategory = c.dataset.cat; expandedFoodKey = null; showAllLocalFoods = false;
         document.querySelectorAll('.cat-chip').forEach((x) => {
           x.className = 'cat-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium ' + (x.dataset.cat === activeCategory ? 'bg-white text-black' : 'bg-white/[0.07] text-zinc-400 hover:text-white');
         });
-        renderFoodLibrary(document.getElementById('foodSearchInput').value);
-      });
-
-      document.getElementById('foodSearchInput').addEventListener('input', (e) => {
-        expandedFoodKey = null;
-        const v = e.target.value;
+        const v = document.getElementById('foodSearchInput').value;
         renderFoodLibrary(v);
-        clearTimeout(globalSearchTimer);
-        if (v.trim().length >= 2 && activeCategory === 'All') {
-          globalSearchTimer = setTimeout(() => searchOFF(v), 480);
-        } else {
-          globalResults = [];
-          globalStatus = 'idle';
+        if (activeCategory === 'All' && v.trim().length >= 2) {
+          clearTimeout(globalSearchTimer);
+          searchOFF(v);
         }
       });
 
-      const findFoodByKey = (key) => [...getAllFoods(), ...globalResults].find((x) => x._key === key);
+      const foodSearchEl = document.getElementById('foodSearchInput');
+      foodSearchEl.addEventListener('input', (e) => {
+        expandedFoodKey = null;
+        showAllLocalFoods = false;
+        const v = e.target.value;
+        clearTimeout(globalSearchTimer);
+        if (v.trim().length >= 2 && activeCategory === 'All') {
+          const hit = readFoodCache(v.trim().toLowerCase());
+          if (hit) {
+            // Instant 0ms online cache hit
+            if (activeSearchAbort) { activeSearchAbort.abort(); activeSearchAbort = null; }
+            activeSearchSeq++;
+            globalResults = hit.map((x, i) => ({ ...x, _key: `db-${i}` }));
+            globalStatus = 'done';
+            renderFoodLibrary(v);
+            return;
+          }
+          renderFoodLibrary(v);
+          globalSearchTimer = setTimeout(() => searchOFF(v), SEARCH_DEBOUNCE_MS);
+        } else {
+          if (activeSearchAbort) { activeSearchAbort.abort(); activeSearchAbort = null; }
+          activeSearchSeq++;
+          globalResults = [];
+          globalStatus = 'idle';
+          renderFoodLibrary(v);
+        }
+      });
+      foodSearchEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const v = e.target.value;
+          if (v.trim().length >= 2 && activeCategory === 'All') {
+            clearTimeout(globalSearchTimer);
+            searchOFF(v);
+          }
+        }
+      });
+      document.getElementById('foodSearchClearBtn').addEventListener('click', () => {
+        clearTimeout(globalSearchTimer);
+        if (activeSearchAbort) { activeSearchAbort.abort(); activeSearchAbort = null; }
+        activeSearchSeq++;
+        foodSearchEl.value = '';
+        globalResults = [];
+        globalStatus = 'idle';
+        showAllLocalFoods = false;
+        renderFoodLibrary('');
+        foodSearchEl.focus();
+      });
+
+      const findFoodByKey = (key) => lastRenderedFoodsByKey.get(key) || [...getAllFoods(), ...globalResults].find((x) => x._key === key);
 
       // ==================== SMART MEASUREMENT & SERVING ENGINE ====================
       const VOL_TO_ML = { ml: 1, tsp: 5, tbsp: 15, 'fl oz': 29.5735, cup: 240 };
@@ -4220,6 +4754,7 @@
         sel.innerHTML = pendingServOptions.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
         document.getElementById('servAmountInput').value = fmtNum(pendingServOptions[0].defaultAmount);
         document.getElementById('servMealSlot').value = activeAddSlot;
+        syncFavBtn(document.getElementById('servingFavBtn'), isFavoriteName(food.name));
         updateServingPreview();
         openModal('servingModal');
         setTimeout(() => {
@@ -4228,6 +4763,11 @@
           inp.select();
         }, 220);
       }
+
+      document.getElementById('servingFavBtn').addEventListener('click', () => {
+        if (!pendingServFood) return;
+        toggleFavorite(pendingServFood);
+      });
 
       document.getElementById('servUnitSelect').addEventListener('change', (e) => {
         const opt = pendingServOptions.find((o) => o.id === e.target.value);
@@ -4268,15 +4808,15 @@
       });
 
       document.getElementById('foodLibraryList').addEventListener('click', (e) => {
-        const fav = e.target.closest('[data-fav-name]');
-        if (fav) {
-          const nm = fav.dataset.favName;
-          if (!Array.isArray(state.favoriteFoods)) state.favoriteFoods = [];
-          const i = state.favoriteFoods.indexOf(nm);
-          if (i >= 0) { state.favoriteFoods.splice(i, 1); showToast('Removed from Favorites'); }
-          else { state.favoriteFoods.unshift(nm); showToast('Added to Favorites'); }
-          saveState();
+        if (e.target.closest('[data-show-all-local]')) {
+          showAllLocalFoods = true;
           renderFoodLibrary(document.getElementById('foodSearchInput').value);
+          return;
+        }
+        const fav = e.target.closest('[data-fav-key], [data-fav-name]');
+        if (fav) {
+          const item = (fav.dataset.favKey && findFoodByKey(fav.dataset.favKey)) || { name: fav.dataset.favName };
+          toggleFavorite(item);
           return;
         }
         const sg = e.target.closest('[data-save-g]');
@@ -4337,9 +4877,15 @@
         document.getElementById('scannedAmountInput').value = fmtNum(scannedUnitOptions[0].defaultAmount);
         playBeep();
         updateScannedUI();
+        syncFavBtn(document.getElementById('scannedFavBtn'), isFavoriteName(prod.name));
         document.getElementById('scannedResultCard').classList.remove('hidden');
         document.getElementById('manualBarcodeInput').value = prod.upc;
       }
+
+      document.getElementById('scannedFavBtn').addEventListener('click', () => {
+        if (!scannedProduct) return;
+        toggleFavorite(scannedProduct);
+      });
       function getScannedMultAndLabel() {
         const unitId = document.getElementById('scannedUnitSelect').value;
         const opt = scannedUnitOptions.find((o) => o.id === unitId) || scannedUnitOptions[0];
